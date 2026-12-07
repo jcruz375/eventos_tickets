@@ -15,7 +15,10 @@
     "prepare": "husky",
     "docker:core:up": "docker compose -f infra/docker-compose.yml --profile core up -d",
     "docker:core:down": "docker compose -f infra/docker-compose.yml --profile core down",
-    "docker:core:logs": "docker compose -f infra/docker-compose.yml --profile core logs -f"
+    "docker:core:logs": "docker compose -f infra/docker-compose.yml --profile core logs -f",
+    "docker:api:up": "docker compose -f infra/docker-compose.yml --profile core --profile api up -d --build",
+    "docker:api:down": "docker compose -f infra/docker-compose.yml --profile core --profile api down",
+    "docker:api:logs": "docker compose -f infra/docker-compose.yml --profile api logs -f"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
@@ -26,12 +29,21 @@
     "turbo": "^2.5.4",
     "typescript": "^5.8.3"
   },
+  "pnpm": {
+    "overrides": {
+      "@types/react": "^19.1.6"
+    }
+  },
   "lint-staged": {
-    "*.{ts,tsx,js,mjs}": ["prettier --write"],
+    "*.{ts,tsx,js,mjs}": [
+      "prettier --write"
+    ],
     "apps/web/src/**/*.scss": [
       "pnpm --filter @eventos/web exec stylelint --fix",
       "prettier --write"
     ],
-    "*.{json,md,yml,yaml}": ["prettier --write"]
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
   }
 }

@@ -4,6 +4,9 @@ import tseslint from 'typescript-eslint';
 import baseConfig from './base.mjs';
 
 export default tseslint.config(
+  {
+    ignores: ['next-env.d.ts'],
+  },
   ...baseConfig,
   {
     languageOptions: {

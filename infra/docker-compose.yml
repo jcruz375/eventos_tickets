@@ -58,7 +58,7 @@ services:
       - eventos-net
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/minio:latest
     profiles: ['core']
     container_name: eventos-minio
     command: server /data --console-address ":9001"
@@ -87,6 +87,40 @@ services:
       - '${MAILPIT_UI_PORT:-8025}:8025'
     healthcheck:
       test: ['CMD', 'wget', '-q', '--spider', 'http://localhost:8025/livez']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - eventos-net
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    profiles: ['api']
+    container_name: eventos-api
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      API_PORT: ${API_PORT:-4000}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-eventos}:${POSTGRES_PASSWORD:-eventos_dev}@postgres:5432/${POSTGRES_DB:-eventos}
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-eventos}:${RABBITMQ_PASSWORD:-eventos_dev}@rabbitmq:5672
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-access-secret-change-in-production}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-in-production}
+      CPF_HASH_PEPPER: ${CPF_HASH_PEPPER:-dev-cpf-pepper-change-in-production}
+      CPF_ENCRYPTION_KEY: ${CPF_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    ports:
+      - '${API_PORT:-4000}:4000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://localhost:4000/health']
       interval: 10s
       timeout: 5s
       retries: 10

@@ -1,0 +1,9 @@
+**/node_modules
+**/.turbo
+**/.next
+**/storybook-static
+**/dist
+**/coverage
+.git
+.env
+*.log

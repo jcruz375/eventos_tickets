@@ -18,13 +18,6 @@ export default tseslint.config(
   {
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/explicit-function-return-type': [
-        'error',
-        {
-          allowExpressions: true,
-          allowTypedFunctionExpressions: true,
-        },
-      ],
       '@typescript-eslint/consistent-type-imports': [
         'error',
         {
@@ -40,6 +33,18 @@ export default tseslint.config(
               message: "Proibido import relativo longo (../../../). Use o alias '@/'.",
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': [
+        'error',
+        {
+          allowExpressions: true,
+          allowTypedFunctionExpressions: true,
         },
       ],
     },
