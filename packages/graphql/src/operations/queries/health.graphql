@@ -1,0 +1,7 @@
+query HealthCheck {
+  health {
+    status
+    service
+    timestamp
+  }
+}

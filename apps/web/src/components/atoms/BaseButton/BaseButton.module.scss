@@ -1,0 +1,37 @@
+.base-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-5);
+  border: 0;
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-sans);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+
+  &__label {
+    font-size: var(--font-size-sm);
+  }
+
+  &--primary {
+    background-color: var(--color-brand-primary);
+    color: var(--color-text-inverse);
+  }
+
+  &--secondary {
+    background-color: var(--color-surface-muted);
+    color: var(--color-text-primary);
+  }
+
+  &--danger {
+    background-color: var(--color-feedback-danger);
+    color: var(--color-text-inverse);
+  }
+
+  &--disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}

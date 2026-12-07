@@ -1,0 +1,37 @@
+{
+  "name": "eventos-tickets",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "lint:styles": "turbo run lint:styles",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "codegen": "pnpm --filter @eventos/graphql codegen",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky",
+    "docker:core:up": "docker compose -f infra/docker-compose.yml --profile core up -d",
+    "docker:core:down": "docker compose -f infra/docker-compose.yml --profile core down",
+    "docker:core:logs": "docker compose -f infra/docker-compose.yml --profile core logs -f"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-conventional": "^19.8.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.1.2",
+    "prettier": "^3.5.3",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs}": ["prettier --write"],
+    "apps/web/src/**/*.scss": [
+      "pnpm --filter @eventos/web exec stylelint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": ["prettier --write"]
+  }
+}

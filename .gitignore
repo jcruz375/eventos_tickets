@@ -1,0 +1,11 @@
+node_modules
+.turbo
+dist
+.next
+.expo
+storybook-static
+coverage
+.env
+.env.local
+*.tsbuildinfo
+.DS_Store

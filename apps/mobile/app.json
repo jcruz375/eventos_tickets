@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Eventos",
+    "slug": "eventos",
+    "version": "0.0.1",
+    "scheme": "eventos",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

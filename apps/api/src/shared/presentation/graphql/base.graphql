@@ -1,0 +1,20 @@
+scalar DateTime
+scalar UUID
+
+type HealthStatus {
+  status: String!
+  service: String!
+  timestamp: DateTime!
+}
+
+type Query {
+  health: HealthStatus!
+}
+
+type Mutation {
+  _empty: Boolean
+}
+
+type Subscription {
+  _empty: Boolean
+}

@@ -1,0 +1,7 @@
+dist
+.next
+.turbo
+storybook-static
+pnpm-lock.yaml
+**/*.generated.ts
+coverage
