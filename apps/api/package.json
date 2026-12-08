@@ -19,6 +19,8 @@
   "dependencies": {
     "@graphql-tools/load-files": "^7.0.1",
     "@graphql-tools/schema": "^10.0.23",
+    "argon2": "^0.45.2",
+    "cookie": "^2.0.2",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "drizzle-orm": "^0.44.2",
@@ -26,6 +28,7 @@
     "graphql": "^16.11.0",
     "graphql-yoga": "^5.13.4",
     "ioredis": "^6.1.1",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.16.0",
     "pino": "^9.7.0",
     "zod": "^3.25.56"
@@ -35,6 +38,7 @@
     "@eventos/tsconfig": "workspace:*",
     "@types/cors": "^2.8.18",
     "@types/express": "^5.0.3",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.15.29",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.1",
