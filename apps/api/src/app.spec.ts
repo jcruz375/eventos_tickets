@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import { createApp } from '@/app.js';
+import { makeInMemoryIdentityModule } from '@/modules/identity/application/testing/makeInMemoryIdentityModule.js';
 
 interface IHealthResponse {
   status: string;
@@ -20,7 +21,7 @@ describe('API smoke checks', () => {
   let baseUrl: string;
 
   beforeAll(async () => {
-    const app = createApp();
+    const app = createApp({ identityModule: makeInMemoryIdentityModule() });
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         const address = server.address() as AddressInfo;

@@ -1,0 +1,52 @@
+enum UserRole {
+  BUYER
+  ORGANIZER
+  STAFF
+}
+
+type AuthUser {
+  id: UUID!
+  name: String!
+  email: String!
+  cpfMasked: String!
+  role: UserRole!
+  createdAt: DateTime!
+}
+
+type AuthPayload {
+  user: AuthUser!
+  accessToken: String!
+  refreshToken: String!
+}
+
+input RegisterInput {
+  name: String!
+  email: String!
+  cpf: String!
+  password: String!
+  role: UserRole
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+input RefreshSessionInput {
+  refreshToken: String
+}
+
+input LogoutInput {
+  refreshToken: String
+}
+
+extend type Query {
+  me: AuthUser!
+}
+
+extend type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(input: LoginInput!): AuthPayload!
+  refreshSession(input: RefreshSessionInput): AuthPayload!
+  logout(input: LogoutInput): Boolean!
+}
