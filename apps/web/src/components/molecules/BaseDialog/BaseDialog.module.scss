@@ -1,0 +1,60 @@
+.base-dialog {
+  &__overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgb(15 23 42 / 60%);
+    z-index: 40;
+  }
+
+  &__content {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(92vw, 560px);
+    max-height: 85vh;
+    overflow-y: auto;
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-6);
+    z-index: 50;
+  }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-4);
+    margin-bottom: var(--spacing-4);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+
+  &__description {
+    margin: var(--spacing-1) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+  }
+
+  &__close {
+    border: 1px solid var(--color-border-default);
+    background-color: var(--color-surface-background);
+    color: var(--color-text-primary);
+    border-radius: var(--radius-sm);
+    padding: var(--spacing-1) var(--spacing-2);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+  }
+}
