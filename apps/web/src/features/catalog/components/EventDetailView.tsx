@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, type ReactElement } from 'react';
+import { TicketBatchStatus, type PricingTier } from '@eventos/graphql';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { BaseAlert } from '@/components/atoms/BaseAlert';
 import { BaseBadge } from '@/components/atoms/BaseBadge';
 import { BaseTabs, type ITabItem } from '@/components/molecules/BaseTabs';
@@ -9,10 +11,23 @@ import {
   EVENT_STATUS_VARIANTS,
 } from '@/components/organisms/EventCard/constants';
 import {
+  ReservationSummaryPanel,
+  type IActiveReservationView,
+} from '@/components/organisms/ReservationSummaryPanel';
+import type { ISeatGridItem } from '@/components/organisms/SeatGrid';
+import {
   VenueMapExplorer,
   type IExplorerSectorItem,
 } from '@/components/organisms/VenueMapExplorer';
 import { useEventBySlugQuery } from '@/hooks/queries/useCatalogQueries';
+import {
+  useCancelReservationMutation,
+  useMyActiveReservationQuery,
+  useReserveTicketsMutation,
+} from '@/hooks/queries/useTicketingQueries';
+import { extractGraphQLErrorCode, extractGraphQLErrorMessage } from '@/lib/graphql/client';
+import { useReservationStore } from '@/stores/reservation';
+import { useSessionStore } from '@/stores/session';
 import { createBem } from '@/utils/bem';
 import { formatCurrencyCents, formatDateTimePtBr } from '@/utils/format';
 import styles from './EventDetailView.module.scss';
@@ -23,9 +38,73 @@ export interface IEventDetailViewProps {
   slug: string;
 }
 
+const RESERVATION_ERROR_MESSAGES: Record<string, string> = {
+  SEAT_UNAVAILABLE:
+    'Um ou mais assentos selecionados acabaram de ser reservados por outro comprador.',
+  HALF_PRICE_QUOTA_EXCEEDED: 'A cota de meia-entrada (40%) para este setor foi atingida.',
+  CPF_LIMIT_EXCEEDED: 'Você atingiu o limite máximo de ingressos por CPF para este evento.',
+  BATCH_CAPACITY_EXCEEDED: 'Não há lotes disponíveis com capacidade suficiente neste setor.',
+  EVENT_SALES_NOT_OPEN: 'As vendas para este evento ainda não estão abertas.',
+  RATE_LIMIT_EXCEEDED: 'Muitas tentativas em sequência. Aguarde alguns segundos e tente novamente.',
+  IDEMPOTENCY_CONFLICT: 'Requisição duplicada detectada. Atualize sua seleção e tente novamente.',
+};
+
+function resolveSectorActivePriceCents(sector: IExplorerSectorItem): number {
+  const ordered = [...sector.batches].sort((a, b) => a.sortOrder - b.sortOrder);
+  const active = ordered.find(
+    (batch) =>
+      batch.status === TicketBatchStatus.Active &&
+      batch.capacity - batch.reservedCount - batch.soldCount > 0,
+  );
+  const fallback = ordered.find(
+    (batch) => batch.capacity - batch.reservedCount - batch.soldCount > 0,
+  );
+  return (active ?? fallback ?? ordered[0])?.priceCents ?? 0;
+}
+
 export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<string>('map');
-  const { data, isLoading, isError } = useEventBySlugQuery(slug);
+  const [reservationError, setReservationError] = useState<string | null>(null);
+
+  const isAuthenticated = useSessionStore((s) => s.IS_AUTHENTICATED);
+  const selectedItems = useReservationStore((s) => s.SELECTED_ITEMS);
+  const idempotencyKey = useReservationStore((s) => s.IDEMPOTENCY_KEY);
+  const setEvent = useReservationStore((s) => s.SET_EVENT);
+  const toggleSeat = useReservationStore((s) => s.TOGGLE_SEAT);
+  const addGaTicket = useReservationStore((s) => s.ADD_GA_TICKET);
+  const removeItem = useReservationStore((s) => s.REMOVE_ITEM);
+  const setItemPricingTier = useReservationStore((s) => s.SET_ITEM_PRICING_TIER);
+  const setActiveReservation = useReservationStore((s) => s.SET_ACTIVE_RESERVATION);
+  const clearReservation = useReservationStore((s) => s.CLEAR_RESERVATION);
+  const clearSelection = useReservationStore((s) => s.CLEAR_SELECTION);
+
+  const { data, isLoading, isError, refetch: refetchEvent } = useEventBySlugQuery(slug);
+  const eventId = data?.event?.id ?? '';
+
+  const { data: activeReservationData, refetch: refetchActiveReservation } =
+    useMyActiveReservationQuery(eventId, isAuthenticated && Boolean(eventId));
+  const reserveMutation = useReserveTicketsMutation();
+  const cancelMutation = useCancelReservationMutation();
+
+  useEffect(() => {
+    if (eventId) {
+      setEvent(eventId);
+    }
+  }, [eventId, setEvent]);
+
+  const activeOrder = activeReservationData?.myActiveReservation ?? null;
+  useEffect(() => {
+    if (activeOrder) {
+      setActiveReservation(activeOrder.id, activeOrder.expiresAt);
+    }
+  }, [activeOrder, setActiveReservation]);
+
+  const selectedSeatCodes = useMemo(
+    () =>
+      selectedItems.map((item) => item.seatCode).filter((code): code is string => code !== null),
+    [selectedItems],
+  );
 
   const rootClassName: string = bem.block();
   const heroClassName: string = bem.element('hero');
@@ -40,6 +119,7 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
   const sectorCardClassName: string = bem.element('sector-card');
   const sectorNameClassName: string = bem.element('sector-name');
   const batchRowClassName: string = bem.element('batch-row');
+  const workspaceClassName: string = bem.element('workspace');
 
   if (isLoading) {
     return (
@@ -74,6 +154,116 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
     seats: sector.seats,
   }));
 
+  const sectorNameById = new Map<string, string>(
+    explorerSectors.map((sector) => [sector.id, sector.name]),
+  );
+  const seatCodeById = new Map<string, string>();
+  for (const sector of explorerSectors) {
+    for (const seat of sector.seats) {
+      seatCodeById.set(seat.id, seat.code);
+    }
+  }
+
+  const activeReservationView: IActiveReservationView | null = activeOrder
+    ? {
+        id: activeOrder.id,
+        expiresAt: activeOrder.expiresAt,
+        totalCents: activeOrder.totalCents,
+        items: activeOrder.items.map((item) => ({
+          id: item.id,
+          sectorName: sectorNameById.get(item.sectorId) ?? 'Setor',
+          seatCode: item.seatId ? (seatCodeById.get(item.seatId) ?? item.seatId.slice(0, 6)) : null,
+          pricingTier: item.pricingTier,
+          unitPriceCents: item.unitPriceCents,
+        })),
+      }
+    : null;
+
+  const handleToggleSeat = (sector: IExplorerSectorItem, seat: ISeatGridItem): void => {
+    setReservationError(null);
+    toggleSeat({
+      sectorId: sector.id,
+      sectorName: sector.name,
+      seatId: seat.id,
+      seatCode: seat.code,
+      unitFullPriceCents: resolveSectorActivePriceCents(sector),
+    });
+  };
+
+  const handleAddGeneralAdmission = (sector: IExplorerSectorItem): void => {
+    setReservationError(null);
+    addGaTicket({
+      sectorId: sector.id,
+      sectorName: sector.name,
+      unitFullPriceCents: resolveSectorActivePriceCents(sector),
+    });
+  };
+
+  const handleChangePricingTier = (clientKey: string, tier: PricingTier): void => {
+    setReservationError(null);
+    setItemPricingTier(clientKey, tier);
+  };
+
+  const handleReserve = (): void => {
+    if (selectedItems.length === 0) {
+      return;
+    }
+    setReservationError(null);
+    reserveMutation.mutate(
+      {
+        input: {
+          eventId: event.id,
+          items: selectedItems.map((item) => ({
+            sectorId: item.sectorId,
+            seatId: item.seatId,
+            pricingTier: item.pricingTier,
+          })),
+        },
+        idempotencyKey,
+      },
+      {
+        onSuccess: (result) => {
+          setActiveReservation(result.reserveTickets.id, result.reserveTickets.expiresAt);
+          void refetchActiveReservation();
+          void refetchEvent();
+        },
+        onError: (error) => {
+          const code = extractGraphQLErrorCode(error);
+          const friendly =
+            (code ? RESERVATION_ERROR_MESSAGES[code] : undefined) ??
+            extractGraphQLErrorMessage(error, 'Não foi possível concluir a reserva.');
+          setReservationError(friendly);
+        },
+      },
+    );
+  };
+
+  const handleCancelReservation = (orderId: string): void => {
+    setReservationError(null);
+    cancelMutation.mutate(orderId, {
+      onSuccess: () => {
+        clearReservation();
+        void refetchActiveReservation();
+        void refetchEvent();
+      },
+      onError: (error) => {
+        setReservationError(
+          extractGraphQLErrorMessage(error, 'Não foi possível cancelar a reserva.'),
+        );
+      },
+    });
+  };
+
+  const handleReservationExpire = (): void => {
+    clearReservation();
+    void refetchActiveReservation();
+    void refetchEvent();
+  };
+
+  const handleLoginRedirect = (): void => {
+    router.push('/login');
+  };
+
   const sectorCards: ReactElement[] = event.sectors.map((sector) => {
     const batchRows: ReactElement[] = sector.batches.map((batch) => (
       <div key={batch.id} className={batchRowClassName}>
@@ -97,7 +287,33 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
     {
       value: 'map',
       label: 'Mapa & Setores',
-      content: <VenueMapExplorer mapLayout={event.mapLayout} sectors={explorerSectors} />,
+      content: (
+        <div className={workspaceClassName}>
+          <VenueMapExplorer
+            mapLayout={event.mapLayout}
+            sectors={explorerSectors}
+            selectedSeatCodes={selectedSeatCodes}
+            onToggleSeat={handleToggleSeat}
+            onAddGeneralAdmission={handleAddGeneralAdmission}
+          />
+          <ReservationSummaryPanel
+            selectedItems={selectedItems}
+            activeReservation={activeReservationView}
+            maxTicketsPerCpf={event.maxTicketsPerCpf}
+            isAuthenticated={isAuthenticated}
+            isReserving={reserveMutation.isPending}
+            isCancelling={cancelMutation.isPending}
+            errorMessage={reservationError}
+            onChangePricingTier={handleChangePricingTier}
+            onRemoveItem={removeItem}
+            onClearSelection={clearSelection}
+            onReserve={handleReserve}
+            onCancelReservation={handleCancelReservation}
+            onReservationExpire={handleReservationExpire}
+            onLoginRedirect={handleLoginRedirect}
+          />
+        </div>
+      ),
     },
     {
       value: 'batches',
