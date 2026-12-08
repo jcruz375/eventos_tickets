@@ -31,8 +31,24 @@ describe('BaseButton', () => {
   });
 
   it('disables button when isDisabled is true', () => {
-    render(<BaseButton label="Indisponível" isDisabled />);
+    render(<BaseButton label="IndisponÃ­vel" isDisabled />);
 
-    expect(screen.getByRole('button', { name: 'Indisponível' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'IndisponÃ­vel' })).toBeDisabled();
+  });
+
+  it('defaults to type button and supports submit type', () => {
+    const { rerender } = render(<BaseButton label="Padrão" />);
+    expect(screen.getByRole('button', { name: 'Padrão' })).toHaveAttribute('type', 'button');
+
+    rerender(<BaseButton label="Enviar" type="submit" />);
+    expect(screen.getByRole('button', { name: 'Enviar' })).toHaveAttribute('type', 'submit');
+  });
+
+  it('applies the full-width modifier', () => {
+    render(<BaseButton label="Largo" isFullWidth />);
+
+    expect(screen.getByRole('button', { name: 'Largo' }).className).toContain(
+      'base-button--full-width',
+    );
   });
 });

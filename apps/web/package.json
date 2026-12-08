@@ -11,8 +11,8 @@
     "lint": "eslint .",
     "lint:styles": "stylelint \"src/**/*.scss\"",
     "test": "vitest run",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "storybook": "storybook dev -p 6006 --disable-telemetry",
+    "build-storybook": "storybook build --disable-telemetry"
   },
   "dependencies": {
     "@eventos/design-tokens": "workspace:*",
