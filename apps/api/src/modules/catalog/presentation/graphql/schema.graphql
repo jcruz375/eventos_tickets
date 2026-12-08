@@ -1,0 +1,273 @@
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  SALES_OPEN
+  SOLD_OUT
+  CANCELLED
+  FINISHED
+}
+
+enum SectorKind {
+  GENERAL_ADMISSION
+  SEATED
+}
+
+enum SeatStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  BLOCKED
+}
+
+enum TicketBatchStatus {
+  SCHEDULED
+  ACTIVE
+  SOLD_OUT
+  CLOSED
+}
+
+enum SvgShapeKind {
+  RECT
+  POLYGON
+}
+
+enum SectorAvailabilityStatus {
+  AVAILABLE
+  LOW
+  SOLD_OUT
+}
+
+type MapRect {
+  x: Float!
+  y: Float!
+  width: Float!
+  height: Float!
+}
+
+type MapLayout {
+  width: Float!
+  height: Float!
+  stageLabel: String
+  stageRect: MapRect
+}
+
+type SvgShape {
+  kind: SvgShapeKind!
+  x: Float
+  y: Float
+  width: Float
+  height: Float
+  points: String
+  labelX: Float
+  labelY: Float
+}
+
+type GridConfig {
+  rows: [String!]!
+  cols: Int!
+  aisleAfterCols: [Int!]!
+  aisleAfterRows: [String!]!
+  blockedCodes: [String!]!
+}
+
+type SectorAvailabilitySummary {
+  totalCapacity: Int!
+  availableCount: Int!
+  reservedCount: Int!
+  soldCount: Int!
+  halfPriceQuota: Int!
+  halfPriceAvailableCount: Int!
+  status: SectorAvailabilityStatus!
+}
+
+type Seat {
+  id: UUID!
+  sectorId: UUID!
+  rowLabel: String!
+  colNumber: Int!
+  code: String!
+  status: SeatStatus!
+  isBlocked: Boolean!
+}
+
+type TicketBatch {
+  id: UUID!
+  sectorId: UUID!
+  name: String!
+  sortOrder: Int!
+  priceCents: Int!
+  capacity: Int!
+  reservedCount: Int!
+  soldCount: Int!
+  status: TicketBatchStatus!
+  startsAt: DateTime
+  endsAt: DateTime
+}
+
+type Sector {
+  id: UUID!
+  eventId: UUID!
+  name: String!
+  kind: SectorKind!
+  capacity: Int!
+  halfPriceRatio: Float!
+  halfPriceQuota: Int!
+  halfPriceReservedCount: Int!
+  halfPriceSoldCount: Int!
+  svgShape: SvgShape!
+  gridConfig: GridConfig
+  availabilitySummary: SectorAvailabilitySummary!
+  batches: [TicketBatch!]!
+  seats: [Seat!]!
+}
+
+type Event {
+  id: UUID!
+  organizerId: UUID!
+  title: String!
+  slug: String!
+  description: String
+  venueName: String!
+  status: EventStatus!
+  coverImageKey: String
+  coverImageUrl: String
+  mapLayout: MapLayout!
+  salesOpenAt: DateTime!
+  startsAt: DateTime!
+  maxTicketsPerCpf: Int!
+  transferCutoffHours: Int!
+  reservationTtlSeconds: Int!
+  maxConcurrentBuyers: Int!
+  createdAt: DateTime!
+  sectors: [Sector!]!
+}
+
+type EventConnection {
+  items: [Event!]!
+  total: Int!
+  page: Int!
+  limit: Int!
+  totalPages: Int!
+}
+
+input MapRectInput {
+  x: Float!
+  y: Float!
+  width: Float!
+  height: Float!
+}
+
+input MapLayoutInput {
+  width: Float!
+  height: Float!
+  stageLabel: String
+  stageRect: MapRectInput
+}
+
+input SvgShapeInput {
+  kind: SvgShapeKind!
+  x: Float
+  y: Float
+  width: Float
+  height: Float
+  points: String
+  labelX: Float
+  labelY: Float
+}
+
+input GridConfigInput {
+  rows: [String!]!
+  cols: Int!
+  aisleAfterCols: [Int!]!
+  aisleAfterRows: [String!]!
+  blockedCodes: [String!]!
+}
+
+input EventsFilterInput {
+  search: String
+}
+
+input CreateEventInput {
+  title: String!
+  slug: String
+  description: String
+  venueName: String!
+  coverImageKey: String
+  mapLayout: MapLayoutInput
+  salesOpenAt: DateTime!
+  startsAt: DateTime!
+  maxTicketsPerCpf: Int
+  transferCutoffHours: Int
+  reservationTtlSeconds: Int
+  maxConcurrentBuyers: Int
+}
+
+input UpdateEventInput {
+  title: String
+  slug: String
+  description: String
+  venueName: String
+  coverImageKey: String
+  mapLayout: MapLayoutInput
+  salesOpenAt: DateTime
+  startsAt: DateTime
+  maxTicketsPerCpf: Int
+  transferCutoffHours: Int
+  reservationTtlSeconds: Int
+  maxConcurrentBuyers: Int
+}
+
+input CreateSectorInput {
+  eventId: UUID!
+  name: String!
+  kind: SectorKind!
+  capacity: Int!
+  halfPriceRatio: Float
+  svgShape: SvgShapeInput!
+}
+
+input UpdateSectorInput {
+  name: String
+  capacity: Int
+  halfPriceRatio: Float
+  svgShape: SvgShapeInput
+}
+
+input CreateTicketBatchInput {
+  sectorId: UUID!
+  name: String!
+  sortOrder: Int!
+  priceCents: Int!
+  capacity: Int!
+  startsAt: DateTime
+  endsAt: DateTime
+}
+
+input UpdateTicketBatchInput {
+  name: String
+  sortOrder: Int
+  priceCents: Int
+  capacity: Int
+  startsAt: DateTime
+  endsAt: DateTime
+}
+
+extend type Query {
+  events(filter: EventsFilterInput, page: Int, limit: Int): EventConnection!
+  event(slug: String!): Event
+  eventById(id: UUID!): Event
+  myEvents(page: Int, limit: Int): EventConnection!
+}
+
+extend type Mutation {
+  createEvent(input: CreateEventInput!): Event!
+  updateEvent(id: UUID!, input: UpdateEventInput!): Event!
+  publishEvent(id: UUID!): Event!
+  createSector(input: CreateSectorInput!): Sector!
+  updateSector(id: UUID!, input: UpdateSectorInput!): Sector!
+  deleteSector(id: UUID!): Boolean!
+  generateSectorSeats(sectorId: UUID!, gridConfig: GridConfigInput!): Sector!
+  createTicketBatch(input: CreateTicketBatchInput!): TicketBatch!
+  updateTicketBatch(id: UUID!, input: UpdateTicketBatchInput!): TicketBatch!
+  deleteTicketBatch(id: UUID!): Boolean!
+}

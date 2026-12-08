@@ -1,0 +1,145 @@
+.venue-sector-map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-4);
+
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--spacing-2);
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+  }
+
+  &__zoom-label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    min-width: 44px;
+    text-align: center;
+  }
+
+  &__viewport {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-background);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  &__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 440px;
+    transform-origin: center center;
+  }
+
+  &__stage {
+    fill: var(--color-brand-secondary);
+    rx: 6px;
+  }
+
+  &__stage-label {
+    fill: var(--color-text-inverse);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  &__sector {
+    cursor: pointer;
+    outline: none;
+
+    &:focus-visible {
+      stroke: var(--color-brand-primary);
+      stroke-width: 3px;
+    }
+
+    &--available {
+      fill: var(--color-seat-available);
+      fill-opacity: 0.25;
+      stroke: var(--color-seat-available);
+      stroke-width: 2px;
+    }
+
+    &--low {
+      fill: var(--color-seat-reserved);
+      fill-opacity: 0.25;
+      stroke: var(--color-seat-reserved);
+      stroke-width: 2px;
+    }
+
+    &--sold-out {
+      fill: var(--color-seat-sold);
+      fill-opacity: 0.35;
+      stroke: var(--color-seat-sold);
+      stroke-width: 2px;
+    }
+
+    &--selected {
+      fill: var(--color-seat-selected);
+      fill-opacity: 0.3;
+      stroke: var(--color-seat-selected);
+      stroke-width: 3px;
+    }
+  }
+
+  &__sector-label {
+    fill: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    text-anchor: middle;
+    dominant-baseline: middle;
+    pointer-events: none;
+  }
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-4);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
+
+  &__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-2);
+  }
+
+  &__swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius-sm);
+
+    &--available {
+      background-color: var(--color-seat-available);
+    }
+
+    &--low {
+      background-color: var(--color-seat-reserved);
+    }
+
+    &--sold-out {
+      background-color: var(--color-seat-sold);
+    }
+
+    &--selected {
+      background-color: var(--color-seat-selected);
+    }
+  }
+}

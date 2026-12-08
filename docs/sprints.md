@@ -12,7 +12,7 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 | :----------- | :------------------------------------------------------- | :---------- | :-------- |
 | **Sprint 0** | Fundação do Monorepo, Qualidade, Tokens & Docker `core`  | —           | Concluída |
 | **Sprint 1** | Identity & Autenticação (API + Web + Mobile)             | Sprint 0    | Concluída |
-| **Sprint 2** | Catalog, Lotes, MinIO & Mapa de Assentos (2 níveis)      | Sprint 1    | Pendente  |
+| **Sprint 2** | Catalog, Lotes, MinIO & Mapa de Assentos (2 níveis)      | Sprint 1    | Concluída |
 | **Sprint 3** | Reserva Temporária (10 min), Zero Overselling & Outbox   | Sprint 2    | Pendente  |
 | **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Pendente  |
 | **Sprint 5** | Sala de Espera, Fila Virtual & Tempo Real (SSE)          | Sprint 3–4  | Pendente  |
@@ -80,14 +80,14 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ### Tarefas
 
-- [ ] Implementar módulo DDD `catalog`: `Event`, `Sector` (`GENERAL_ADMISSION` / `SEATED`), `Seat`, `TicketBatch`, `Money` VO, migrations Drizzle (`events`, `sectors`, `seats`, `ticket_batches`) com `CHECK` constraints.
-- [ ] Upload de capa do evento via rota REST `POST /uploads/presign` (MinIO S3-compatível).
-- [ ] Geração automática da matriz de assentos numerados (`row_label`, `col_number`, `code`, corredores/bloqueados).
-- [ ] Regras de configuração: `max_tickets_per_cpf`, `half_price_ratio` (padrão `0.40` → `half_price_quota`), `transfer_cutoff_hours`, `reservation_ttl_seconds` (`600`), `max_concurrent_buyers`, lotes com `sort_order`, `capacity`, `starts_at`/`ends_at`.
-- [ ] Adicionar `DataLoader` por requisição (setores, lotes, assentos) + plugins **Envelop** (`maxDepth`, complexidade/custo, masking de erros, introspection desabilitada em prod).
-- [ ] Páginas públicas SSR no `apps/web` (`(buyer)`): listagem paginada e detalhe do evento com `prefetchQuery` + `HydrationBoundary`.
-- [ ] Painel `(organizer)` no Web: criação/edição de evento, setores, lotes e construtor visual da grade de assentos (usando Radix UI headless para modais/selects/tabs + BEM).
-- [ ] Componente de mapa em **2 níveis**: SVG clicável de setores (zoom/pan + teclado) → grade interativa de assentos (com Storybook).
+- [x] Implementar módulo DDD `catalog`: `Event`, `Sector` (`GENERAL_ADMISSION` / `SEATED`), `Seat`, `TicketBatch`, `Money` VO, migrations Drizzle (`events`, `sectors`, `seats`, `ticket_batches`) com `CHECK` constraints.
+- [x] Upload de capa do evento via rota REST `POST /uploads/presign` (MinIO S3-compatível).
+- [x] Geração automática da matriz de assentos numerados (`row_label`, `col_number`, `code`, corredores/bloqueados).
+- [x] Regras de configuração: `max_tickets_per_cpf`, `half_price_ratio` (padrão `0.40` → `half_price_quota`), `transfer_cutoff_hours`, `reservation_ttl_seconds` (`600`), `max_concurrent_buyers`, lotes com `sort_order`, `capacity`, `starts_at`/`ends_at`.
+- [x] Adicionar `DataLoader` por requisição (setores, lotes, assentos) + plugins **Envelop** (`maxDepth`, complexidade/custo, masking de erros, introspection desabilitada em prod).
+- [x] Páginas públicas SSR no `apps/web` (`(buyer)`): listagem paginada e detalhe do evento com `prefetchQuery` + `HydrationBoundary`.
+- [x] Painel `(organizer)` no Web: criação/edição de evento, setores, lotes e construtor visual da grade de assentos (usando Radix UI headless para modais/selects/tabs + BEM).
+- [x] Componente de mapa em **2 níveis**: SVG clicável de setores (zoom/pan + teclado) → grade interativa de assentos (com Storybook).
 
 ### Critérios de Aceite
 

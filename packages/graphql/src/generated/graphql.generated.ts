@@ -34,6 +34,101 @@ export type AuthUser = {
   role: UserRole;
 };
 
+export type CreateEventInput = {
+  coverImageKey?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  mapLayout?: InputMaybe<MapLayoutInput>;
+  maxConcurrentBuyers?: InputMaybe<Scalars['Int']['input']>;
+  maxTicketsPerCpf?: InputMaybe<Scalars['Int']['input']>;
+  reservationTtlSeconds?: InputMaybe<Scalars['Int']['input']>;
+  salesOpenAt: Scalars['DateTime']['input'];
+  slug?: InputMaybe<Scalars['String']['input']>;
+  startsAt: Scalars['DateTime']['input'];
+  title: Scalars['String']['input'];
+  transferCutoffHours?: InputMaybe<Scalars['Int']['input']>;
+  venueName: Scalars['String']['input'];
+};
+
+export type CreateSectorInput = {
+  capacity: Scalars['Int']['input'];
+  eventId: Scalars['UUID']['input'];
+  halfPriceRatio?: InputMaybe<Scalars['Float']['input']>;
+  kind: SectorKind;
+  name: Scalars['String']['input'];
+  svgShape: SvgShapeInput;
+};
+
+export type CreateTicketBatchInput = {
+  capacity: Scalars['Int']['input'];
+  endsAt?: InputMaybe<Scalars['DateTime']['input']>;
+  name: Scalars['String']['input'];
+  priceCents: Scalars['Int']['input'];
+  sectorId: Scalars['UUID']['input'];
+  sortOrder: Scalars['Int']['input'];
+  startsAt?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+export type Event = {
+  __typename?: 'Event';
+  coverImageKey?: Maybe<Scalars['String']['output']>;
+  coverImageUrl?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  mapLayout: MapLayout;
+  maxConcurrentBuyers: Scalars['Int']['output'];
+  maxTicketsPerCpf: Scalars['Int']['output'];
+  organizerId: Scalars['UUID']['output'];
+  reservationTtlSeconds: Scalars['Int']['output'];
+  salesOpenAt: Scalars['DateTime']['output'];
+  sectors: Array<Sector>;
+  slug: Scalars['String']['output'];
+  startsAt: Scalars['DateTime']['output'];
+  status: EventStatus;
+  title: Scalars['String']['output'];
+  transferCutoffHours: Scalars['Int']['output'];
+  venueName: Scalars['String']['output'];
+};
+
+export type EventConnection = {
+  __typename?: 'EventConnection';
+  items: Array<Event>;
+  limit: Scalars['Int']['output'];
+  page: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
+};
+
+export enum EventStatus {
+  Cancelled = 'CANCELLED',
+  Draft = 'DRAFT',
+  Finished = 'FINISHED',
+  Published = 'PUBLISHED',
+  SalesOpen = 'SALES_OPEN',
+  SoldOut = 'SOLD_OUT'
+}
+
+export type EventsFilterInput = {
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type GridConfig = {
+  __typename?: 'GridConfig';
+  aisleAfterCols: Array<Scalars['Int']['output']>;
+  aisleAfterRows: Array<Scalars['String']['output']>;
+  blockedCodes: Array<Scalars['String']['output']>;
+  cols: Scalars['Int']['output'];
+  rows: Array<Scalars['String']['output']>;
+};
+
+export type GridConfigInput = {
+  aisleAfterCols: Array<Scalars['Int']['input']>;
+  aisleAfterRows: Array<Scalars['String']['input']>;
+  blockedCodes: Array<Scalars['String']['input']>;
+  cols: Scalars['Int']['input'];
+  rows: Array<Scalars['String']['input']>;
+};
+
 export type HealthStatus = {
   __typename?: 'HealthStatus';
   service: Scalars['String']['output'];
@@ -50,13 +145,84 @@ export type LogoutInput = {
   refreshToken?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type MapLayout = {
+  __typename?: 'MapLayout';
+  height: Scalars['Float']['output'];
+  stageLabel?: Maybe<Scalars['String']['output']>;
+  stageRect?: Maybe<MapRect>;
+  width: Scalars['Float']['output'];
+};
+
+export type MapLayoutInput = {
+  height: Scalars['Float']['input'];
+  stageLabel?: InputMaybe<Scalars['String']['input']>;
+  stageRect?: InputMaybe<MapRectInput>;
+  width: Scalars['Float']['input'];
+};
+
+export type MapRect = {
+  __typename?: 'MapRect';
+  height: Scalars['Float']['output'];
+  width: Scalars['Float']['output'];
+  x: Scalars['Float']['output'];
+  y: Scalars['Float']['output'];
+};
+
+export type MapRectInput = {
+  height: Scalars['Float']['input'];
+  width: Scalars['Float']['input'];
+  x: Scalars['Float']['input'];
+  y: Scalars['Float']['input'];
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   _empty?: Maybe<Scalars['Boolean']['output']>;
+  createEvent: Event;
+  createSector: Sector;
+  createTicketBatch: TicketBatch;
+  deleteSector: Scalars['Boolean']['output'];
+  deleteTicketBatch: Scalars['Boolean']['output'];
+  generateSectorSeats: Sector;
   login: AuthPayload;
   logout: Scalars['Boolean']['output'];
+  publishEvent: Event;
   refreshSession: AuthPayload;
   register: AuthPayload;
+  updateEvent: Event;
+  updateSector: Sector;
+  updateTicketBatch: TicketBatch;
+};
+
+
+export type MutationCreateEventArgs = {
+  input: CreateEventInput;
+};
+
+
+export type MutationCreateSectorArgs = {
+  input: CreateSectorInput;
+};
+
+
+export type MutationCreateTicketBatchArgs = {
+  input: CreateTicketBatchInput;
+};
+
+
+export type MutationDeleteSectorArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteTicketBatchArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationGenerateSectorSeatsArgs = {
+  gridConfig: GridConfigInput;
+  sectorId: Scalars['UUID']['input'];
 };
 
 
@@ -70,6 +236,11 @@ export type MutationLogoutArgs = {
 };
 
 
+export type MutationPublishEventArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
 export type MutationRefreshSessionArgs = {
   input?: InputMaybe<RefreshSessionInput>;
 };
@@ -79,10 +250,55 @@ export type MutationRegisterArgs = {
   input: RegisterInput;
 };
 
+
+export type MutationUpdateEventArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateEventInput;
+};
+
+
+export type MutationUpdateSectorArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateSectorInput;
+};
+
+
+export type MutationUpdateTicketBatchArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateTicketBatchInput;
+};
+
 export type Query = {
   __typename?: 'Query';
+  event?: Maybe<Event>;
+  eventById?: Maybe<Event>;
+  events: EventConnection;
   health: HealthStatus;
   me: AuthUser;
+  myEvents: EventConnection;
+};
+
+
+export type QueryEventArgs = {
+  slug: Scalars['String']['input'];
+};
+
+
+export type QueryEventByIdArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryEventsArgs = {
+  filter?: InputMaybe<EventsFilterInput>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  page?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryMyEventsArgs = {
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  page?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type RefreshSessionInput = {
@@ -97,9 +313,148 @@ export type RegisterInput = {
   role?: InputMaybe<UserRole>;
 };
 
+export type Seat = {
+  __typename?: 'Seat';
+  code: Scalars['String']['output'];
+  colNumber: Scalars['Int']['output'];
+  id: Scalars['UUID']['output'];
+  isBlocked: Scalars['Boolean']['output'];
+  rowLabel: Scalars['String']['output'];
+  sectorId: Scalars['UUID']['output'];
+  status: SeatStatus;
+};
+
+export enum SeatStatus {
+  Available = 'AVAILABLE',
+  Blocked = 'BLOCKED',
+  Reserved = 'RESERVED',
+  Sold = 'SOLD'
+}
+
+export type Sector = {
+  __typename?: 'Sector';
+  availabilitySummary: SectorAvailabilitySummary;
+  batches: Array<TicketBatch>;
+  capacity: Scalars['Int']['output'];
+  eventId: Scalars['UUID']['output'];
+  gridConfig?: Maybe<GridConfig>;
+  halfPriceQuota: Scalars['Int']['output'];
+  halfPriceRatio: Scalars['Float']['output'];
+  halfPriceReservedCount: Scalars['Int']['output'];
+  halfPriceSoldCount: Scalars['Int']['output'];
+  id: Scalars['UUID']['output'];
+  kind: SectorKind;
+  name: Scalars['String']['output'];
+  seats: Array<Seat>;
+  svgShape: SvgShape;
+};
+
+export enum SectorAvailabilityStatus {
+  Available = 'AVAILABLE',
+  Low = 'LOW',
+  SoldOut = 'SOLD_OUT'
+}
+
+export type SectorAvailabilitySummary = {
+  __typename?: 'SectorAvailabilitySummary';
+  availableCount: Scalars['Int']['output'];
+  halfPriceAvailableCount: Scalars['Int']['output'];
+  halfPriceQuota: Scalars['Int']['output'];
+  reservedCount: Scalars['Int']['output'];
+  soldCount: Scalars['Int']['output'];
+  status: SectorAvailabilityStatus;
+  totalCapacity: Scalars['Int']['output'];
+};
+
+export enum SectorKind {
+  GeneralAdmission = 'GENERAL_ADMISSION',
+  Seated = 'SEATED'
+}
+
 export type Subscription = {
   __typename?: 'Subscription';
   _empty?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type SvgShape = {
+  __typename?: 'SvgShape';
+  height?: Maybe<Scalars['Float']['output']>;
+  kind: SvgShapeKind;
+  labelX?: Maybe<Scalars['Float']['output']>;
+  labelY?: Maybe<Scalars['Float']['output']>;
+  points?: Maybe<Scalars['String']['output']>;
+  width?: Maybe<Scalars['Float']['output']>;
+  x?: Maybe<Scalars['Float']['output']>;
+  y?: Maybe<Scalars['Float']['output']>;
+};
+
+export type SvgShapeInput = {
+  height?: InputMaybe<Scalars['Float']['input']>;
+  kind: SvgShapeKind;
+  labelX?: InputMaybe<Scalars['Float']['input']>;
+  labelY?: InputMaybe<Scalars['Float']['input']>;
+  points?: InputMaybe<Scalars['String']['input']>;
+  width?: InputMaybe<Scalars['Float']['input']>;
+  x?: InputMaybe<Scalars['Float']['input']>;
+  y?: InputMaybe<Scalars['Float']['input']>;
+};
+
+export enum SvgShapeKind {
+  Polygon = 'POLYGON',
+  Rect = 'RECT'
+}
+
+export type TicketBatch = {
+  __typename?: 'TicketBatch';
+  capacity: Scalars['Int']['output'];
+  endsAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  priceCents: Scalars['Int']['output'];
+  reservedCount: Scalars['Int']['output'];
+  sectorId: Scalars['UUID']['output'];
+  soldCount: Scalars['Int']['output'];
+  sortOrder: Scalars['Int']['output'];
+  startsAt?: Maybe<Scalars['DateTime']['output']>;
+  status: TicketBatchStatus;
+};
+
+export enum TicketBatchStatus {
+  Active = 'ACTIVE',
+  Closed = 'CLOSED',
+  Scheduled = 'SCHEDULED',
+  SoldOut = 'SOLD_OUT'
+}
+
+export type UpdateEventInput = {
+  coverImageKey?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  mapLayout?: InputMaybe<MapLayoutInput>;
+  maxConcurrentBuyers?: InputMaybe<Scalars['Int']['input']>;
+  maxTicketsPerCpf?: InputMaybe<Scalars['Int']['input']>;
+  reservationTtlSeconds?: InputMaybe<Scalars['Int']['input']>;
+  salesOpenAt?: InputMaybe<Scalars['DateTime']['input']>;
+  slug?: InputMaybe<Scalars['String']['input']>;
+  startsAt?: InputMaybe<Scalars['DateTime']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  transferCutoffHours?: InputMaybe<Scalars['Int']['input']>;
+  venueName?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateSectorInput = {
+  capacity?: InputMaybe<Scalars['Int']['input']>;
+  halfPriceRatio?: InputMaybe<Scalars['Float']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  svgShape?: InputMaybe<SvgShapeInput>;
+};
+
+export type UpdateTicketBatchInput = {
+  capacity?: InputMaybe<Scalars['Int']['input']>;
+  endsAt?: InputMaybe<Scalars['DateTime']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  priceCents?: InputMaybe<Scalars['Int']['input']>;
+  sortOrder?: InputMaybe<Scalars['Int']['input']>;
+  startsAt?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
 export enum UserRole {
@@ -138,6 +493,111 @@ export type LogoutMutationVariables = Exact<{
 
 export type LogoutMutation = { __typename?: 'Mutation', logout: boolean };
 
+export type CreateEventMutationVariables = Exact<{
+  input: CreateEventInput;
+}>;
+
+
+export type CreateEventMutation = { __typename?: 'Mutation', createEvent: { __typename?: 'Event', id: string, title: string, slug: string, status: EventStatus } };
+
+export type UpdateEventMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateEventInput;
+}>;
+
+
+export type UpdateEventMutation = { __typename?: 'Mutation', updateEvent: { __typename?: 'Event', id: string, title: string, slug: string, status: EventStatus, coverImageKey?: string | null, coverImageUrl?: string | null } };
+
+export type PublishEventMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type PublishEventMutation = { __typename?: 'Mutation', publishEvent: { __typename?: 'Event', id: string, status: EventStatus } };
+
+export type CreateSectorMutationVariables = Exact<{
+  input: CreateSectorInput;
+}>;
+
+
+export type CreateSectorMutation = { __typename?: 'Mutation', createSector: { __typename?: 'Sector', id: string, name: string, kind: SectorKind, capacity: number, halfPriceQuota: number } };
+
+export type UpdateSectorMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateSectorInput;
+}>;
+
+
+export type UpdateSectorMutation = { __typename?: 'Mutation', updateSector: { __typename?: 'Sector', id: string, name: string, capacity: number, halfPriceQuota: number } };
+
+export type DeleteSectorMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type DeleteSectorMutation = { __typename?: 'Mutation', deleteSector: boolean };
+
+export type GenerateSectorSeatsMutationVariables = Exact<{
+  sectorId: Scalars['UUID']['input'];
+  gridConfig: GridConfigInput;
+}>;
+
+
+export type GenerateSectorSeatsMutation = { __typename?: 'Mutation', generateSectorSeats: { __typename?: 'Sector', id: string, capacity: number, halfPriceQuota: number, gridConfig?: { __typename?: 'GridConfig', rows: Array<string>, cols: number, aisleAfterCols: Array<number>, aisleAfterRows: Array<string>, blockedCodes: Array<string> } | null } };
+
+export type CreateTicketBatchMutationVariables = Exact<{
+  input: CreateTicketBatchInput;
+}>;
+
+
+export type CreateTicketBatchMutation = { __typename?: 'Mutation', createTicketBatch: { __typename?: 'TicketBatch', id: string, name: string, sortOrder: number, priceCents: number, capacity: number, status: TicketBatchStatus } };
+
+export type UpdateTicketBatchMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateTicketBatchInput;
+}>;
+
+
+export type UpdateTicketBatchMutation = { __typename?: 'Mutation', updateTicketBatch: { __typename?: 'TicketBatch', id: string, name: string, sortOrder: number, priceCents: number, capacity: number, status: TicketBatchStatus } };
+
+export type DeleteTicketBatchMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type DeleteTicketBatchMutation = { __typename?: 'Mutation', deleteTicketBatch: boolean };
+
+export type EventsQueryVariables = Exact<{
+  filter?: InputMaybe<EventsFilterInput>;
+  page?: InputMaybe<Scalars['Int']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type EventsQuery = { __typename?: 'Query', events: { __typename?: 'EventConnection', total: number, page: number, limit: number, totalPages: number, items: Array<{ __typename?: 'Event', id: string, title: string, slug: string, venueName: string, status: EventStatus, coverImageUrl?: string | null, salesOpenAt: string, startsAt: string, sectors: Array<{ __typename?: 'Sector', id: string, name: string, kind: SectorKind, capacity: number, availabilitySummary: { __typename?: 'SectorAvailabilitySummary', availableCount: number, status: SectorAvailabilityStatus }, batches: Array<{ __typename?: 'TicketBatch', id: string, name: string, sortOrder: number, priceCents: number, status: TicketBatchStatus }> }> }> } };
+
+export type EventBySlugQueryVariables = Exact<{
+  slug: Scalars['String']['input'];
+}>;
+
+
+export type EventBySlugQuery = { __typename?: 'Query', event?: { __typename?: 'Event', id: string, organizerId: string, title: string, slug: string, description?: string | null, venueName: string, status: EventStatus, coverImageKey?: string | null, coverImageUrl?: string | null, salesOpenAt: string, startsAt: string, maxTicketsPerCpf: number, transferCutoffHours: number, reservationTtlSeconds: number, maxConcurrentBuyers: number, mapLayout: { __typename?: 'MapLayout', width: number, height: number, stageLabel?: string | null, stageRect?: { __typename?: 'MapRect', x: number, y: number, width: number, height: number } | null }, sectors: Array<{ __typename?: 'Sector', id: string, eventId: string, name: string, kind: SectorKind, capacity: number, halfPriceRatio: number, halfPriceQuota: number, halfPriceReservedCount: number, halfPriceSoldCount: number, svgShape: { __typename?: 'SvgShape', kind: SvgShapeKind, x?: number | null, y?: number | null, width?: number | null, height?: number | null, points?: string | null, labelX?: number | null, labelY?: number | null }, gridConfig?: { __typename?: 'GridConfig', rows: Array<string>, cols: number, aisleAfterCols: Array<number>, aisleAfterRows: Array<string>, blockedCodes: Array<string> } | null, availabilitySummary: { __typename?: 'SectorAvailabilitySummary', totalCapacity: number, availableCount: number, reservedCount: number, soldCount: number, halfPriceQuota: number, halfPriceAvailableCount: number, status: SectorAvailabilityStatus }, batches: Array<{ __typename?: 'TicketBatch', id: string, sectorId: string, name: string, sortOrder: number, priceCents: number, capacity: number, reservedCount: number, soldCount: number, status: TicketBatchStatus, startsAt?: string | null, endsAt?: string | null }>, seats: Array<{ __typename?: 'Seat', id: string, sectorId: string, rowLabel: string, colNumber: number, code: string, status: SeatStatus, isBlocked: boolean }> }> } | null };
+
+export type EventByIdQueryVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type EventByIdQuery = { __typename?: 'Query', eventById?: { __typename?: 'Event', id: string, organizerId: string, title: string, slug: string, description?: string | null, venueName: string, status: EventStatus, coverImageKey?: string | null, coverImageUrl?: string | null, salesOpenAt: string, startsAt: string, maxTicketsPerCpf: number, transferCutoffHours: number, reservationTtlSeconds: number, maxConcurrentBuyers: number, mapLayout: { __typename?: 'MapLayout', width: number, height: number, stageLabel?: string | null, stageRect?: { __typename?: 'MapRect', x: number, y: number, width: number, height: number } | null }, sectors: Array<{ __typename?: 'Sector', id: string, eventId: string, name: string, kind: SectorKind, capacity: number, halfPriceRatio: number, halfPriceQuota: number, halfPriceReservedCount: number, halfPriceSoldCount: number, svgShape: { __typename?: 'SvgShape', kind: SvgShapeKind, x?: number | null, y?: number | null, width?: number | null, height?: number | null, points?: string | null, labelX?: number | null, labelY?: number | null }, gridConfig?: { __typename?: 'GridConfig', rows: Array<string>, cols: number, aisleAfterCols: Array<number>, aisleAfterRows: Array<string>, blockedCodes: Array<string> } | null, availabilitySummary: { __typename?: 'SectorAvailabilitySummary', totalCapacity: number, availableCount: number, reservedCount: number, soldCount: number, halfPriceQuota: number, halfPriceAvailableCount: number, status: SectorAvailabilityStatus }, batches: Array<{ __typename?: 'TicketBatch', id: string, sectorId: string, name: string, sortOrder: number, priceCents: number, capacity: number, reservedCount: number, soldCount: number, status: TicketBatchStatus, startsAt?: string | null, endsAt?: string | null }>, seats: Array<{ __typename?: 'Seat', id: string, sectorId: string, rowLabel: string, colNumber: number, code: string, status: SeatStatus, isBlocked: boolean }> }> } | null };
+
+export type MyEventsQueryVariables = Exact<{
+  page?: InputMaybe<Scalars['Int']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type MyEventsQuery = { __typename?: 'Query', myEvents: { __typename?: 'EventConnection', total: number, page: number, limit: number, totalPages: number, items: Array<{ __typename?: 'Event', id: string, title: string, slug: string, venueName: string, status: EventStatus, coverImageUrl?: string | null, salesOpenAt: string, startsAt: string, sectors: Array<{ __typename?: 'Sector', id: string, name: string, kind: SectorKind, capacity: number }> }> } };
+
 export type HealthCheckQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -153,5 +613,19 @@ export const RegisterDocument = {"kind":"Document","definitions":[{"kind":"Opera
 export const LoginDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"Login"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"LoginInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"login"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AuthUserFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"accessToken"}},{"kind":"Field","name":{"kind":"Name","value":"refreshToken"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AuthUserFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AuthUser"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"cpfMasked"}},{"kind":"Field","name":{"kind":"Name","value":"role"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<LoginMutation, LoginMutationVariables>;
 export const RefreshSessionDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RefreshSession"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"RefreshSessionInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"refreshSession"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"AuthUserFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"accessToken"}},{"kind":"Field","name":{"kind":"Name","value":"refreshToken"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"AuthUserFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AuthUser"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"cpfMasked"}},{"kind":"Field","name":{"kind":"Name","value":"role"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]} as unknown as DocumentNode<RefreshSessionMutation, RefreshSessionMutationVariables>;
 export const LogoutDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"Logout"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"LogoutInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"logout"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}]}]}}]} as unknown as DocumentNode<LogoutMutation, LogoutMutationVariables>;
+export const CreateEventDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateEvent"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateEventInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createEvent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]} as unknown as DocumentNode<CreateEventMutation, CreateEventMutationVariables>;
+export const UpdateEventDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateEvent"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateEventInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateEvent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}},{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"coverImageKey"}},{"kind":"Field","name":{"kind":"Name","value":"coverImageUrl"}}]}}]}}]} as unknown as DocumentNode<UpdateEventMutation, UpdateEventMutationVariables>;
+export const PublishEventDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"PublishEvent"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publishEvent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]} as unknown as DocumentNode<PublishEventMutation, PublishEventMutationVariables>;
+export const CreateSectorDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateSector"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateSectorInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createSector"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceQuota"}}]}}]}}]} as unknown as DocumentNode<CreateSectorMutation, CreateSectorMutationVariables>;
+export const UpdateSectorDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateSector"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateSectorInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateSector"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}},{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceQuota"}}]}}]}}]} as unknown as DocumentNode<UpdateSectorMutation, UpdateSectorMutationVariables>;
+export const DeleteSectorDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteSector"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteSector"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<DeleteSectorMutation, DeleteSectorMutationVariables>;
+export const GenerateSectorSeatsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"GenerateSectorSeats"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"sectorId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"gridConfig"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"GridConfigInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"generateSectorSeats"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"sectorId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"sectorId"}}},{"kind":"Argument","name":{"kind":"Name","value":"gridConfig"},"value":{"kind":"Variable","name":{"kind":"Name","value":"gridConfig"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceQuota"}},{"kind":"Field","name":{"kind":"Name","value":"gridConfig"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rows"}},{"kind":"Field","name":{"kind":"Name","value":"cols"}},{"kind":"Field","name":{"kind":"Name","value":"aisleAfterCols"}},{"kind":"Field","name":{"kind":"Name","value":"aisleAfterRows"}},{"kind":"Field","name":{"kind":"Name","value":"blockedCodes"}}]}}]}}]}}]} as unknown as DocumentNode<GenerateSectorSeatsMutation, GenerateSectorSeatsMutationVariables>;
+export const CreateTicketBatchDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateTicketBatch"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateTicketBatchInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createTicketBatch"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"sortOrder"}},{"kind":"Field","name":{"kind":"Name","value":"priceCents"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]} as unknown as DocumentNode<CreateTicketBatchMutation, CreateTicketBatchMutationVariables>;
+export const UpdateTicketBatchDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateTicketBatch"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UpdateTicketBatchInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateTicketBatch"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}},{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"sortOrder"}},{"kind":"Field","name":{"kind":"Name","value":"priceCents"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]} as unknown as DocumentNode<UpdateTicketBatchMutation, UpdateTicketBatchMutationVariables>;
+export const DeleteTicketBatchDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteTicketBatch"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteTicketBatch"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}]}]}}]} as unknown as DocumentNode<DeleteTicketBatchMutation, DeleteTicketBatchMutationVariables>;
+export const EventsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Events"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"filter"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"EventsFilterInput"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"page"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"events"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"filter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"filter"}}},{"kind":"Argument","name":{"kind":"Name","value":"page"},"value":{"kind":"Variable","name":{"kind":"Name","value":"page"}}},{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"total"}},{"kind":"Field","name":{"kind":"Name","value":"page"}},{"kind":"Field","name":{"kind":"Name","value":"limit"}},{"kind":"Field","name":{"kind":"Name","value":"totalPages"}},{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"venueName"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"coverImageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"salesOpenAt"}},{"kind":"Field","name":{"kind":"Name","value":"startsAt"}},{"kind":"Field","name":{"kind":"Name","value":"sectors"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"availabilitySummary"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"availableCount"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}},{"kind":"Field","name":{"kind":"Name","value":"batches"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"sortOrder"}},{"kind":"Field","name":{"kind":"Name","value":"priceCents"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<EventsQuery, EventsQueryVariables>;
+export const EventBySlugDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"EventBySlug"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"event"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"organizerId"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"venueName"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"coverImageKey"}},{"kind":"Field","name":{"kind":"Name","value":"coverImageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"salesOpenAt"}},{"kind":"Field","name":{"kind":"Name","value":"startsAt"}},{"kind":"Field","name":{"kind":"Name","value":"maxTicketsPerCpf"}},{"kind":"Field","name":{"kind":"Name","value":"transferCutoffHours"}},{"kind":"Field","name":{"kind":"Name","value":"reservationTtlSeconds"}},{"kind":"Field","name":{"kind":"Name","value":"maxConcurrentBuyers"}},{"kind":"Field","name":{"kind":"Name","value":"mapLayout"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"stageLabel"}},{"kind":"Field","name":{"kind":"Name","value":"stageRect"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"x"}},{"kind":"Field","name":{"kind":"Name","value":"y"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"sectors"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"eventId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceRatio"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceQuota"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceReservedCount"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceSoldCount"}},{"kind":"Field","name":{"kind":"Name","value":"svgShape"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"x"}},{"kind":"Field","name":{"kind":"Name","value":"y"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"points"}},{"kind":"Field","name":{"kind":"Name","value":"labelX"}},{"kind":"Field","name":{"kind":"Name","value":"labelY"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gridConfig"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rows"}},{"kind":"Field","name":{"kind":"Name","value":"cols"}},{"kind":"Field","name":{"kind":"Name","value":"aisleAfterCols"}},{"kind":"Field","name":{"kind":"Name","value":"aisleAfterRows"}},{"kind":"Field","name":{"kind":"Name","value":"blockedCodes"}}]}},{"kind":"Field","name":{"kind":"Name","value":"availabilitySummary"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCapacity"}},{"kind":"Field","name":{"kind":"Name","value":"availableCount"}},{"kind":"Field","name":{"kind":"Name","value":"reservedCount"}},{"kind":"Field","name":{"kind":"Name","value":"soldCount"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceQuota"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceAvailableCount"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}},{"kind":"Field","name":{"kind":"Name","value":"batches"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"sectorId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"sortOrder"}},{"kind":"Field","name":{"kind":"Name","value":"priceCents"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"reservedCount"}},{"kind":"Field","name":{"kind":"Name","value":"soldCount"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"startsAt"}},{"kind":"Field","name":{"kind":"Name","value":"endsAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"seats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"sectorId"}},{"kind":"Field","name":{"kind":"Name","value":"rowLabel"}},{"kind":"Field","name":{"kind":"Name","value":"colNumber"}},{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"isBlocked"}}]}}]}}]}}]}}]} as unknown as DocumentNode<EventBySlugQuery, EventBySlugQueryVariables>;
+export const EventByIdDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"EventById"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"eventById"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"organizerId"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"venueName"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"coverImageKey"}},{"kind":"Field","name":{"kind":"Name","value":"coverImageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"salesOpenAt"}},{"kind":"Field","name":{"kind":"Name","value":"startsAt"}},{"kind":"Field","name":{"kind":"Name","value":"maxTicketsPerCpf"}},{"kind":"Field","name":{"kind":"Name","value":"transferCutoffHours"}},{"kind":"Field","name":{"kind":"Name","value":"reservationTtlSeconds"}},{"kind":"Field","name":{"kind":"Name","value":"maxConcurrentBuyers"}},{"kind":"Field","name":{"kind":"Name","value":"mapLayout"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"stageLabel"}},{"kind":"Field","name":{"kind":"Name","value":"stageRect"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"x"}},{"kind":"Field","name":{"kind":"Name","value":"y"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"sectors"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"eventId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceRatio"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceQuota"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceReservedCount"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceSoldCount"}},{"kind":"Field","name":{"kind":"Name","value":"svgShape"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"x"}},{"kind":"Field","name":{"kind":"Name","value":"y"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"points"}},{"kind":"Field","name":{"kind":"Name","value":"labelX"}},{"kind":"Field","name":{"kind":"Name","value":"labelY"}}]}},{"kind":"Field","name":{"kind":"Name","value":"gridConfig"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rows"}},{"kind":"Field","name":{"kind":"Name","value":"cols"}},{"kind":"Field","name":{"kind":"Name","value":"aisleAfterCols"}},{"kind":"Field","name":{"kind":"Name","value":"aisleAfterRows"}},{"kind":"Field","name":{"kind":"Name","value":"blockedCodes"}}]}},{"kind":"Field","name":{"kind":"Name","value":"availabilitySummary"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCapacity"}},{"kind":"Field","name":{"kind":"Name","value":"availableCount"}},{"kind":"Field","name":{"kind":"Name","value":"reservedCount"}},{"kind":"Field","name":{"kind":"Name","value":"soldCount"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceQuota"}},{"kind":"Field","name":{"kind":"Name","value":"halfPriceAvailableCount"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}},{"kind":"Field","name":{"kind":"Name","value":"batches"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"sectorId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"sortOrder"}},{"kind":"Field","name":{"kind":"Name","value":"priceCents"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}},{"kind":"Field","name":{"kind":"Name","value":"reservedCount"}},{"kind":"Field","name":{"kind":"Name","value":"soldCount"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"startsAt"}},{"kind":"Field","name":{"kind":"Name","value":"endsAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"seats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"sectorId"}},{"kind":"Field","name":{"kind":"Name","value":"rowLabel"}},{"kind":"Field","name":{"kind":"Name","value":"colNumber"}},{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"isBlocked"}}]}}]}}]}}]}}]} as unknown as DocumentNode<EventByIdQuery, EventByIdQueryVariables>;
+export const MyEventsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"MyEvents"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"page"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myEvents"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"page"},"value":{"kind":"Variable","name":{"kind":"Name","value":"page"}}},{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"total"}},{"kind":"Field","name":{"kind":"Name","value":"page"}},{"kind":"Field","name":{"kind":"Name","value":"limit"}},{"kind":"Field","name":{"kind":"Name","value":"totalPages"}},{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"venueName"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"coverImageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"salesOpenAt"}},{"kind":"Field","name":{"kind":"Name","value":"startsAt"}},{"kind":"Field","name":{"kind":"Name","value":"sectors"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"capacity"}}]}}]}}]}}]}}]} as unknown as DocumentNode<MyEventsQuery, MyEventsQueryVariables>;
 export const HealthCheckDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HealthCheck"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"health"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"service"}},{"kind":"Field","name":{"kind":"Name","value":"timestamp"}}]}}]}}]} as unknown as DocumentNode<HealthCheckQuery, HealthCheckQueryVariables>;
 export const MeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Me"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"me"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"cpfMasked"}},{"kind":"Field","name":{"kind":"Name","value":"role"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]} as unknown as DocumentNode<MeQuery, MeQueryVariables>;

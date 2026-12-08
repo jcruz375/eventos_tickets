@@ -35,6 +35,101 @@ export type AuthUser = {
   role: UserRole;
 };
 
+export type CreateEventInput = {
+  coverImageKey?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  mapLayout?: InputMaybe<MapLayoutInput>;
+  maxConcurrentBuyers?: InputMaybe<Scalars['Int']['input']>;
+  maxTicketsPerCpf?: InputMaybe<Scalars['Int']['input']>;
+  reservationTtlSeconds?: InputMaybe<Scalars['Int']['input']>;
+  salesOpenAt: Scalars['DateTime']['input'];
+  slug?: InputMaybe<Scalars['String']['input']>;
+  startsAt: Scalars['DateTime']['input'];
+  title: Scalars['String']['input'];
+  transferCutoffHours?: InputMaybe<Scalars['Int']['input']>;
+  venueName: Scalars['String']['input'];
+};
+
+export type CreateSectorInput = {
+  capacity: Scalars['Int']['input'];
+  eventId: Scalars['UUID']['input'];
+  halfPriceRatio?: InputMaybe<Scalars['Float']['input']>;
+  kind: SectorKind;
+  name: Scalars['String']['input'];
+  svgShape: SvgShapeInput;
+};
+
+export type CreateTicketBatchInput = {
+  capacity: Scalars['Int']['input'];
+  endsAt?: InputMaybe<Scalars['DateTime']['input']>;
+  name: Scalars['String']['input'];
+  priceCents: Scalars['Int']['input'];
+  sectorId: Scalars['UUID']['input'];
+  sortOrder: Scalars['Int']['input'];
+  startsAt?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+export type Event = {
+  __typename?: 'Event';
+  coverImageKey?: Maybe<Scalars['String']['output']>;
+  coverImageUrl?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  mapLayout: MapLayout;
+  maxConcurrentBuyers: Scalars['Int']['output'];
+  maxTicketsPerCpf: Scalars['Int']['output'];
+  organizerId: Scalars['UUID']['output'];
+  reservationTtlSeconds: Scalars['Int']['output'];
+  salesOpenAt: Scalars['DateTime']['output'];
+  sectors: Array<Sector>;
+  slug: Scalars['String']['output'];
+  startsAt: Scalars['DateTime']['output'];
+  status: EventStatus;
+  title: Scalars['String']['output'];
+  transferCutoffHours: Scalars['Int']['output'];
+  venueName: Scalars['String']['output'];
+};
+
+export type EventConnection = {
+  __typename?: 'EventConnection';
+  items: Array<Event>;
+  limit: Scalars['Int']['output'];
+  page: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
+};
+
+export enum EventStatus {
+  Cancelled = 'CANCELLED',
+  Draft = 'DRAFT',
+  Finished = 'FINISHED',
+  Published = 'PUBLISHED',
+  SalesOpen = 'SALES_OPEN',
+  SoldOut = 'SOLD_OUT'
+}
+
+export type EventsFilterInput = {
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type GridConfig = {
+  __typename?: 'GridConfig';
+  aisleAfterCols: Array<Scalars['Int']['output']>;
+  aisleAfterRows: Array<Scalars['String']['output']>;
+  blockedCodes: Array<Scalars['String']['output']>;
+  cols: Scalars['Int']['output'];
+  rows: Array<Scalars['String']['output']>;
+};
+
+export type GridConfigInput = {
+  aisleAfterCols: Array<Scalars['Int']['input']>;
+  aisleAfterRows: Array<Scalars['String']['input']>;
+  blockedCodes: Array<Scalars['String']['input']>;
+  cols: Scalars['Int']['input'];
+  rows: Array<Scalars['String']['input']>;
+};
+
 export type HealthStatus = {
   __typename?: 'HealthStatus';
   service: Scalars['String']['output'];
@@ -51,13 +146,84 @@ export type LogoutInput = {
   refreshToken?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type MapLayout = {
+  __typename?: 'MapLayout';
+  height: Scalars['Float']['output'];
+  stageLabel?: Maybe<Scalars['String']['output']>;
+  stageRect?: Maybe<MapRect>;
+  width: Scalars['Float']['output'];
+};
+
+export type MapLayoutInput = {
+  height: Scalars['Float']['input'];
+  stageLabel?: InputMaybe<Scalars['String']['input']>;
+  stageRect?: InputMaybe<MapRectInput>;
+  width: Scalars['Float']['input'];
+};
+
+export type MapRect = {
+  __typename?: 'MapRect';
+  height: Scalars['Float']['output'];
+  width: Scalars['Float']['output'];
+  x: Scalars['Float']['output'];
+  y: Scalars['Float']['output'];
+};
+
+export type MapRectInput = {
+  height: Scalars['Float']['input'];
+  width: Scalars['Float']['input'];
+  x: Scalars['Float']['input'];
+  y: Scalars['Float']['input'];
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   _empty?: Maybe<Scalars['Boolean']['output']>;
+  createEvent: Event;
+  createSector: Sector;
+  createTicketBatch: TicketBatch;
+  deleteSector: Scalars['Boolean']['output'];
+  deleteTicketBatch: Scalars['Boolean']['output'];
+  generateSectorSeats: Sector;
   login: AuthPayload;
   logout: Scalars['Boolean']['output'];
+  publishEvent: Event;
   refreshSession: AuthPayload;
   register: AuthPayload;
+  updateEvent: Event;
+  updateSector: Sector;
+  updateTicketBatch: TicketBatch;
+};
+
+
+export type MutationCreateEventArgs = {
+  input: CreateEventInput;
+};
+
+
+export type MutationCreateSectorArgs = {
+  input: CreateSectorInput;
+};
+
+
+export type MutationCreateTicketBatchArgs = {
+  input: CreateTicketBatchInput;
+};
+
+
+export type MutationDeleteSectorArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteTicketBatchArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationGenerateSectorSeatsArgs = {
+  gridConfig: GridConfigInput;
+  sectorId: Scalars['UUID']['input'];
 };
 
 
@@ -71,6 +237,11 @@ export type MutationLogoutArgs = {
 };
 
 
+export type MutationPublishEventArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
 export type MutationRefreshSessionArgs = {
   input?: InputMaybe<RefreshSessionInput>;
 };
@@ -80,10 +251,55 @@ export type MutationRegisterArgs = {
   input: RegisterInput;
 };
 
+
+export type MutationUpdateEventArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateEventInput;
+};
+
+
+export type MutationUpdateSectorArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateSectorInput;
+};
+
+
+export type MutationUpdateTicketBatchArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateTicketBatchInput;
+};
+
 export type Query = {
   __typename?: 'Query';
+  event?: Maybe<Event>;
+  eventById?: Maybe<Event>;
+  events: EventConnection;
   health: HealthStatus;
   me: AuthUser;
+  myEvents: EventConnection;
+};
+
+
+export type QueryEventArgs = {
+  slug: Scalars['String']['input'];
+};
+
+
+export type QueryEventByIdArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryEventsArgs = {
+  filter?: InputMaybe<EventsFilterInput>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  page?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryMyEventsArgs = {
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  page?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type RefreshSessionInput = {
@@ -98,9 +314,148 @@ export type RegisterInput = {
   role?: InputMaybe<UserRole>;
 };
 
+export type Seat = {
+  __typename?: 'Seat';
+  code: Scalars['String']['output'];
+  colNumber: Scalars['Int']['output'];
+  id: Scalars['UUID']['output'];
+  isBlocked: Scalars['Boolean']['output'];
+  rowLabel: Scalars['String']['output'];
+  sectorId: Scalars['UUID']['output'];
+  status: SeatStatus;
+};
+
+export enum SeatStatus {
+  Available = 'AVAILABLE',
+  Blocked = 'BLOCKED',
+  Reserved = 'RESERVED',
+  Sold = 'SOLD'
+}
+
+export type Sector = {
+  __typename?: 'Sector';
+  availabilitySummary: SectorAvailabilitySummary;
+  batches: Array<TicketBatch>;
+  capacity: Scalars['Int']['output'];
+  eventId: Scalars['UUID']['output'];
+  gridConfig?: Maybe<GridConfig>;
+  halfPriceQuota: Scalars['Int']['output'];
+  halfPriceRatio: Scalars['Float']['output'];
+  halfPriceReservedCount: Scalars['Int']['output'];
+  halfPriceSoldCount: Scalars['Int']['output'];
+  id: Scalars['UUID']['output'];
+  kind: SectorKind;
+  name: Scalars['String']['output'];
+  seats: Array<Seat>;
+  svgShape: SvgShape;
+};
+
+export enum SectorAvailabilityStatus {
+  Available = 'AVAILABLE',
+  Low = 'LOW',
+  SoldOut = 'SOLD_OUT'
+}
+
+export type SectorAvailabilitySummary = {
+  __typename?: 'SectorAvailabilitySummary';
+  availableCount: Scalars['Int']['output'];
+  halfPriceAvailableCount: Scalars['Int']['output'];
+  halfPriceQuota: Scalars['Int']['output'];
+  reservedCount: Scalars['Int']['output'];
+  soldCount: Scalars['Int']['output'];
+  status: SectorAvailabilityStatus;
+  totalCapacity: Scalars['Int']['output'];
+};
+
+export enum SectorKind {
+  GeneralAdmission = 'GENERAL_ADMISSION',
+  Seated = 'SEATED'
+}
+
 export type Subscription = {
   __typename?: 'Subscription';
   _empty?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type SvgShape = {
+  __typename?: 'SvgShape';
+  height?: Maybe<Scalars['Float']['output']>;
+  kind: SvgShapeKind;
+  labelX?: Maybe<Scalars['Float']['output']>;
+  labelY?: Maybe<Scalars['Float']['output']>;
+  points?: Maybe<Scalars['String']['output']>;
+  width?: Maybe<Scalars['Float']['output']>;
+  x?: Maybe<Scalars['Float']['output']>;
+  y?: Maybe<Scalars['Float']['output']>;
+};
+
+export type SvgShapeInput = {
+  height?: InputMaybe<Scalars['Float']['input']>;
+  kind: SvgShapeKind;
+  labelX?: InputMaybe<Scalars['Float']['input']>;
+  labelY?: InputMaybe<Scalars['Float']['input']>;
+  points?: InputMaybe<Scalars['String']['input']>;
+  width?: InputMaybe<Scalars['Float']['input']>;
+  x?: InputMaybe<Scalars['Float']['input']>;
+  y?: InputMaybe<Scalars['Float']['input']>;
+};
+
+export enum SvgShapeKind {
+  Polygon = 'POLYGON',
+  Rect = 'RECT'
+}
+
+export type TicketBatch = {
+  __typename?: 'TicketBatch';
+  capacity: Scalars['Int']['output'];
+  endsAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['UUID']['output'];
+  name: Scalars['String']['output'];
+  priceCents: Scalars['Int']['output'];
+  reservedCount: Scalars['Int']['output'];
+  sectorId: Scalars['UUID']['output'];
+  soldCount: Scalars['Int']['output'];
+  sortOrder: Scalars['Int']['output'];
+  startsAt?: Maybe<Scalars['DateTime']['output']>;
+  status: TicketBatchStatus;
+};
+
+export enum TicketBatchStatus {
+  Active = 'ACTIVE',
+  Closed = 'CLOSED',
+  Scheduled = 'SCHEDULED',
+  SoldOut = 'SOLD_OUT'
+}
+
+export type UpdateEventInput = {
+  coverImageKey?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  mapLayout?: InputMaybe<MapLayoutInput>;
+  maxConcurrentBuyers?: InputMaybe<Scalars['Int']['input']>;
+  maxTicketsPerCpf?: InputMaybe<Scalars['Int']['input']>;
+  reservationTtlSeconds?: InputMaybe<Scalars['Int']['input']>;
+  salesOpenAt?: InputMaybe<Scalars['DateTime']['input']>;
+  slug?: InputMaybe<Scalars['String']['input']>;
+  startsAt?: InputMaybe<Scalars['DateTime']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  transferCutoffHours?: InputMaybe<Scalars['Int']['input']>;
+  venueName?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateSectorInput = {
+  capacity?: InputMaybe<Scalars['Int']['input']>;
+  halfPriceRatio?: InputMaybe<Scalars['Float']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  svgShape?: InputMaybe<SvgShapeInput>;
+};
+
+export type UpdateTicketBatchInput = {
+  capacity?: InputMaybe<Scalars['Int']['input']>;
+  endsAt?: InputMaybe<Scalars['DateTime']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  priceCents?: InputMaybe<Scalars['Int']['input']>;
+  sortOrder?: InputMaybe<Scalars['Int']['input']>;
+  startsAt?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
 export enum UserRole {
@@ -183,17 +538,46 @@ export type ResolversTypes = {
   AuthPayload: ResolverTypeWrapper<AuthPayload>;
   AuthUser: ResolverTypeWrapper<AuthUser>;
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
+  CreateEventInput: CreateEventInput;
+  CreateSectorInput: CreateSectorInput;
+  CreateTicketBatchInput: CreateTicketBatchInput;
   DateTime: ResolverTypeWrapper<Scalars['DateTime']['output']>;
+  Event: ResolverTypeWrapper<Event>;
+  EventConnection: ResolverTypeWrapper<EventConnection>;
+  EventStatus: EventStatus;
+  EventsFilterInput: EventsFilterInput;
+  Float: ResolverTypeWrapper<Scalars['Float']['output']>;
+  GridConfig: ResolverTypeWrapper<GridConfig>;
+  GridConfigInput: GridConfigInput;
   HealthStatus: ResolverTypeWrapper<HealthStatus>;
+  Int: ResolverTypeWrapper<Scalars['Int']['output']>;
   LoginInput: LoginInput;
   LogoutInput: LogoutInput;
+  MapLayout: ResolverTypeWrapper<MapLayout>;
+  MapLayoutInput: MapLayoutInput;
+  MapRect: ResolverTypeWrapper<MapRect>;
+  MapRectInput: MapRectInput;
   Mutation: ResolverTypeWrapper<{}>;
   Query: ResolverTypeWrapper<{}>;
   RefreshSessionInput: RefreshSessionInput;
   RegisterInput: RegisterInput;
+  Seat: ResolverTypeWrapper<Seat>;
+  SeatStatus: SeatStatus;
+  Sector: ResolverTypeWrapper<Sector>;
+  SectorAvailabilityStatus: SectorAvailabilityStatus;
+  SectorAvailabilitySummary: ResolverTypeWrapper<SectorAvailabilitySummary>;
+  SectorKind: SectorKind;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   Subscription: ResolverTypeWrapper<{}>;
+  SvgShape: ResolverTypeWrapper<SvgShape>;
+  SvgShapeInput: SvgShapeInput;
+  SvgShapeKind: SvgShapeKind;
+  TicketBatch: ResolverTypeWrapper<TicketBatch>;
+  TicketBatchStatus: TicketBatchStatus;
   UUID: ResolverTypeWrapper<Scalars['UUID']['output']>;
+  UpdateEventInput: UpdateEventInput;
+  UpdateSectorInput: UpdateSectorInput;
+  UpdateTicketBatchInput: UpdateTicketBatchInput;
   UserRole: UserRole;
 };
 
@@ -202,17 +586,40 @@ export type ResolversParentTypes = {
   AuthPayload: AuthPayload;
   AuthUser: AuthUser;
   Boolean: Scalars['Boolean']['output'];
+  CreateEventInput: CreateEventInput;
+  CreateSectorInput: CreateSectorInput;
+  CreateTicketBatchInput: CreateTicketBatchInput;
   DateTime: Scalars['DateTime']['output'];
+  Event: Event;
+  EventConnection: EventConnection;
+  EventsFilterInput: EventsFilterInput;
+  Float: Scalars['Float']['output'];
+  GridConfig: GridConfig;
+  GridConfigInput: GridConfigInput;
   HealthStatus: HealthStatus;
+  Int: Scalars['Int']['output'];
   LoginInput: LoginInput;
   LogoutInput: LogoutInput;
+  MapLayout: MapLayout;
+  MapLayoutInput: MapLayoutInput;
+  MapRect: MapRect;
+  MapRectInput: MapRectInput;
   Mutation: {};
   Query: {};
   RefreshSessionInput: RefreshSessionInput;
   RegisterInput: RegisterInput;
+  Seat: Seat;
+  Sector: Sector;
+  SectorAvailabilitySummary: SectorAvailabilitySummary;
   String: Scalars['String']['output'];
   Subscription: {};
+  SvgShape: SvgShape;
+  SvgShapeInput: SvgShapeInput;
+  TicketBatch: TicketBatch;
   UUID: Scalars['UUID']['output'];
+  UpdateEventInput: UpdateEventInput;
+  UpdateSectorInput: UpdateSectorInput;
+  UpdateTicketBatchInput: UpdateTicketBatchInput;
 };
 
 export type AuthPayloadResolvers<ContextType = any, ParentType extends ResolversParentTypes['AuthPayload'] = ResolversParentTypes['AuthPayload']> = {
@@ -236,6 +643,46 @@ export interface DateTimeScalarConfig extends GraphQLScalarTypeConfig<ResolversT
   name: 'DateTime';
 }
 
+export type EventResolvers<ContextType = any, ParentType extends ResolversParentTypes['Event'] = ResolversParentTypes['Event']> = {
+  coverImageKey?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  coverImageUrl?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  mapLayout?: Resolver<ResolversTypes['MapLayout'], ParentType, ContextType>;
+  maxConcurrentBuyers?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  maxTicketsPerCpf?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  organizerId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  reservationTtlSeconds?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  salesOpenAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  sectors?: Resolver<Array<ResolversTypes['Sector']>, ParentType, ContextType>;
+  slug?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  startsAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['EventStatus'], ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  transferCutoffHours?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  venueName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type EventConnectionResolvers<ContextType = any, ParentType extends ResolversParentTypes['EventConnection'] = ResolversParentTypes['EventConnection']> = {
+  items?: Resolver<Array<ResolversTypes['Event']>, ParentType, ContextType>;
+  limit?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  page?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  totalPages?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type GridConfigResolvers<ContextType = any, ParentType extends ResolversParentTypes['GridConfig'] = ResolversParentTypes['GridConfig']> = {
+  aisleAfterCols?: Resolver<Array<ResolversTypes['Int']>, ParentType, ContextType>;
+  aisleAfterRows?: Resolver<Array<ResolversTypes['String']>, ParentType, ContextType>;
+  blockedCodes?: Resolver<Array<ResolversTypes['String']>, ParentType, ContextType>;
+  cols?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  rows?: Resolver<Array<ResolversTypes['String']>, ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
 export type HealthStatusResolvers<ContextType = any, ParentType extends ResolversParentTypes['HealthStatus'] = ResolversParentTypes['HealthStatus']> = {
   service?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -243,21 +690,118 @@ export type HealthStatusResolvers<ContextType = any, ParentType extends Resolver
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
+export type MapLayoutResolvers<ContextType = any, ParentType extends ResolversParentTypes['MapLayout'] = ResolversParentTypes['MapLayout']> = {
+  height?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  stageLabel?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  stageRect?: Resolver<Maybe<ResolversTypes['MapRect']>, ParentType, ContextType>;
+  width?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type MapRectResolvers<ContextType = any, ParentType extends ResolversParentTypes['MapRect'] = ResolversParentTypes['MapRect']> = {
+  height?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  width?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  x?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  y?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
 export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
   _empty?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+  createEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationCreateEventArgs, 'input'>>;
+  createSector?: Resolver<ResolversTypes['Sector'], ParentType, ContextType, RequireFields<MutationCreateSectorArgs, 'input'>>;
+  createTicketBatch?: Resolver<ResolversTypes['TicketBatch'], ParentType, ContextType, RequireFields<MutationCreateTicketBatchArgs, 'input'>>;
+  deleteSector?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteSectorArgs, 'id'>>;
+  deleteTicketBatch?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteTicketBatchArgs, 'id'>>;
+  generateSectorSeats?: Resolver<ResolversTypes['Sector'], ParentType, ContextType, RequireFields<MutationGenerateSectorSeatsArgs, 'gridConfig' | 'sectorId'>>;
   login?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'input'>>;
   logout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, Partial<MutationLogoutArgs>>;
+  publishEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationPublishEventArgs, 'id'>>;
   refreshSession?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, Partial<MutationRefreshSessionArgs>>;
   register?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterArgs, 'input'>>;
+  updateEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationUpdateEventArgs, 'id' | 'input'>>;
+  updateSector?: Resolver<ResolversTypes['Sector'], ParentType, ContextType, RequireFields<MutationUpdateSectorArgs, 'id' | 'input'>>;
+  updateTicketBatch?: Resolver<ResolversTypes['TicketBatch'], ParentType, ContextType, RequireFields<MutationUpdateTicketBatchArgs, 'id' | 'input'>>;
 };
 
 export type QueryResolvers<ContextType = any, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = {
+  event?: Resolver<Maybe<ResolversTypes['Event']>, ParentType, ContextType, RequireFields<QueryEventArgs, 'slug'>>;
+  eventById?: Resolver<Maybe<ResolversTypes['Event']>, ParentType, ContextType, RequireFields<QueryEventByIdArgs, 'id'>>;
+  events?: Resolver<ResolversTypes['EventConnection'], ParentType, ContextType, Partial<QueryEventsArgs>>;
   health?: Resolver<ResolversTypes['HealthStatus'], ParentType, ContextType>;
   me?: Resolver<ResolversTypes['AuthUser'], ParentType, ContextType>;
+  myEvents?: Resolver<ResolversTypes['EventConnection'], ParentType, ContextType, Partial<QueryMyEventsArgs>>;
+};
+
+export type SeatResolvers<ContextType = any, ParentType extends ResolversParentTypes['Seat'] = ResolversParentTypes['Seat']> = {
+  code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  colNumber?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  isBlocked?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  rowLabel?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  sectorId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['SeatStatus'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type SectorResolvers<ContextType = any, ParentType extends ResolversParentTypes['Sector'] = ResolversParentTypes['Sector']> = {
+  availabilitySummary?: Resolver<ResolversTypes['SectorAvailabilitySummary'], ParentType, ContextType>;
+  batches?: Resolver<Array<ResolversTypes['TicketBatch']>, ParentType, ContextType>;
+  capacity?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  gridConfig?: Resolver<Maybe<ResolversTypes['GridConfig']>, ParentType, ContextType>;
+  halfPriceQuota?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  halfPriceRatio?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  halfPriceReservedCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  halfPriceSoldCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  kind?: Resolver<ResolversTypes['SectorKind'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  seats?: Resolver<Array<ResolversTypes['Seat']>, ParentType, ContextType>;
+  svgShape?: Resolver<ResolversTypes['SvgShape'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type SectorAvailabilitySummaryResolvers<ContextType = any, ParentType extends ResolversParentTypes['SectorAvailabilitySummary'] = ResolversParentTypes['SectorAvailabilitySummary']> = {
+  availableCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  halfPriceAvailableCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  halfPriceQuota?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  reservedCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  soldCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['SectorAvailabilityStatus'], ParentType, ContextType>;
+  totalCapacity?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
 export type SubscriptionResolvers<ContextType = any, ParentType extends ResolversParentTypes['Subscription'] = ResolversParentTypes['Subscription']> = {
   _empty?: SubscriptionResolver<Maybe<ResolversTypes['Boolean']>, "_empty", ParentType, ContextType>;
+};
+
+export type SvgShapeResolvers<ContextType = any, ParentType extends ResolversParentTypes['SvgShape'] = ResolversParentTypes['SvgShape']> = {
+  height?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+  kind?: Resolver<ResolversTypes['SvgShapeKind'], ParentType, ContextType>;
+  labelX?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+  labelY?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+  points?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  width?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+  x?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+  y?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type TicketBatchResolvers<ContextType = any, ParentType extends ResolversParentTypes['TicketBatch'] = ResolversParentTypes['TicketBatch']> = {
+  capacity?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  endsAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  priceCents?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  reservedCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  sectorId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  soldCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  sortOrder?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  startsAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['TicketBatchStatus'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
 export interface UuidScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['UUID'], any> {
@@ -268,10 +812,20 @@ export type Resolvers<ContextType = any> = {
   AuthPayload?: AuthPayloadResolvers<ContextType>;
   AuthUser?: AuthUserResolvers<ContextType>;
   DateTime?: GraphQLScalarType;
+  Event?: EventResolvers<ContextType>;
+  EventConnection?: EventConnectionResolvers<ContextType>;
+  GridConfig?: GridConfigResolvers<ContextType>;
   HealthStatus?: HealthStatusResolvers<ContextType>;
+  MapLayout?: MapLayoutResolvers<ContextType>;
+  MapRect?: MapRectResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
+  Seat?: SeatResolvers<ContextType>;
+  Sector?: SectorResolvers<ContextType>;
+  SectorAvailabilitySummary?: SectorAvailabilitySummaryResolvers<ContextType>;
   Subscription?: SubscriptionResolvers<ContextType>;
+  SvgShape?: SvgShapeResolvers<ContextType>;
+  TicketBatch?: TicketBatchResolvers<ContextType>;
   UUID?: GraphQLScalarType;
 };
 

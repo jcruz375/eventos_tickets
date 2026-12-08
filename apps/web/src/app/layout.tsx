@@ -16,7 +16,7 @@ export interface IRootLayoutProps {
 export default function RootLayout({ children }: IRootLayoutProps): ReactElement {
   return (
     <html lang="pt-BR">
-      <body>
+      <body suppressHydrationWarning>
         <AppProviders>{children}</AppProviders>
       </body>
     </html>
