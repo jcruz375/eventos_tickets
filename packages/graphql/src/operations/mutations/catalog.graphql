@@ -1,0 +1,90 @@
+mutation CreateEvent($input: CreateEventInput!) {
+  createEvent(input: $input) {
+    id
+    title
+    slug
+    status
+  }
+}
+
+mutation UpdateEvent($id: UUID!, $input: UpdateEventInput!) {
+  updateEvent(id: $id, input: $input) {
+    id
+    title
+    slug
+    status
+    coverImageKey
+    coverImageUrl
+  }
+}
+
+mutation PublishEvent($id: UUID!) {
+  publishEvent(id: $id) {
+    id
+    status
+  }
+}
+
+mutation CreateSector($input: CreateSectorInput!) {
+  createSector(input: $input) {
+    id
+    name
+    kind
+    capacity
+    halfPriceQuota
+  }
+}
+
+mutation UpdateSector($id: UUID!, $input: UpdateSectorInput!) {
+  updateSector(id: $id, input: $input) {
+    id
+    name
+    capacity
+    halfPriceQuota
+  }
+}
+
+mutation DeleteSector($id: UUID!) {
+  deleteSector(id: $id)
+}
+
+mutation GenerateSectorSeats($sectorId: UUID!, $gridConfig: GridConfigInput!) {
+  generateSectorSeats(sectorId: $sectorId, gridConfig: $gridConfig) {
+    id
+    capacity
+    halfPriceQuota
+    gridConfig {
+      rows
+      cols
+      aisleAfterCols
+      aisleAfterRows
+      blockedCodes
+    }
+  }
+}
+
+mutation CreateTicketBatch($input: CreateTicketBatchInput!) {
+  createTicketBatch(input: $input) {
+    id
+    name
+    sortOrder
+    priceCents
+    capacity
+    status
+  }
+}
+
+mutation UpdateTicketBatch($id: UUID!, $input: UpdateTicketBatchInput!) {
+  updateTicketBatch(id: $id, input: $input) {
+    id
+    name
+    sortOrder
+    priceCents
+    capacity
+    status
+  }
+}
+
+mutation DeleteTicketBatch($id: UUID!) {
+  deleteTicketBatch(id: $id)
+}

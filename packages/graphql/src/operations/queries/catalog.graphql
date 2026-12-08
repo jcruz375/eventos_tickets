@@ -1,0 +1,240 @@
+query Events($filter: EventsFilterInput, $page: Int, $limit: Int) {
+  events(filter: $filter, page: $page, limit: $limit) {
+    total
+    page
+    limit
+    totalPages
+    items {
+      id
+      title
+      slug
+      venueName
+      status
+      coverImageUrl
+      salesOpenAt
+      startsAt
+      sectors {
+        id
+        name
+        kind
+        capacity
+        availabilitySummary {
+          availableCount
+          status
+        }
+        batches {
+          id
+          name
+          sortOrder
+          priceCents
+          status
+        }
+      }
+    }
+  }
+}
+
+query EventBySlug($slug: String!) {
+  event(slug: $slug) {
+    id
+    organizerId
+    title
+    slug
+    description
+    venueName
+    status
+    coverImageKey
+    coverImageUrl
+    salesOpenAt
+    startsAt
+    maxTicketsPerCpf
+    transferCutoffHours
+    reservationTtlSeconds
+    maxConcurrentBuyers
+    mapLayout {
+      width
+      height
+      stageLabel
+      stageRect {
+        x
+        y
+        width
+        height
+      }
+    }
+    sectors {
+      id
+      eventId
+      name
+      kind
+      capacity
+      halfPriceRatio
+      halfPriceQuota
+      halfPriceReservedCount
+      halfPriceSoldCount
+      svgShape {
+        kind
+        x
+        y
+        width
+        height
+        points
+        labelX
+        labelY
+      }
+      gridConfig {
+        rows
+        cols
+        aisleAfterCols
+        aisleAfterRows
+        blockedCodes
+      }
+      availabilitySummary {
+        totalCapacity
+        availableCount
+        reservedCount
+        soldCount
+        halfPriceQuota
+        halfPriceAvailableCount
+        status
+      }
+      batches {
+        id
+        sectorId
+        name
+        sortOrder
+        priceCents
+        capacity
+        reservedCount
+        soldCount
+        status
+        startsAt
+        endsAt
+      }
+      seats {
+        id
+        sectorId
+        rowLabel
+        colNumber
+        code
+        status
+        isBlocked
+      }
+    }
+  }
+}
+
+query EventById($id: UUID!) {
+  eventById(id: $id) {
+    id
+    organizerId
+    title
+    slug
+    description
+    venueName
+    status
+    coverImageKey
+    coverImageUrl
+    salesOpenAt
+    startsAt
+    maxTicketsPerCpf
+    transferCutoffHours
+    reservationTtlSeconds
+    maxConcurrentBuyers
+    mapLayout {
+      width
+      height
+      stageLabel
+      stageRect {
+        x
+        y
+        width
+        height
+      }
+    }
+    sectors {
+      id
+      eventId
+      name
+      kind
+      capacity
+      halfPriceRatio
+      halfPriceQuota
+      halfPriceReservedCount
+      halfPriceSoldCount
+      svgShape {
+        kind
+        x
+        y
+        width
+        height
+        points
+        labelX
+        labelY
+      }
+      gridConfig {
+        rows
+        cols
+        aisleAfterCols
+        aisleAfterRows
+        blockedCodes
+      }
+      availabilitySummary {
+        totalCapacity
+        availableCount
+        reservedCount
+        soldCount
+        halfPriceQuota
+        halfPriceAvailableCount
+        status
+      }
+      batches {
+        id
+        sectorId
+        name
+        sortOrder
+        priceCents
+        capacity
+        reservedCount
+        soldCount
+        status
+        startsAt
+        endsAt
+      }
+      seats {
+        id
+        sectorId
+        rowLabel
+        colNumber
+        code
+        status
+        isBlocked
+      }
+    }
+  }
+}
+
+query MyEvents($page: Int, $limit: Int) {
+  myEvents(page: $page, limit: $limit) {
+    total
+    page
+    limit
+    totalPages
+    items {
+      id
+      title
+      slug
+      venueName
+      status
+      coverImageUrl
+      salesOpenAt
+      startsAt
+      sectors {
+        id
+        name
+        kind
+        capacity
+      }
+    }
+  }
+}
