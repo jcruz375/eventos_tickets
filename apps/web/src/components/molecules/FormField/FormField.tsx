@@ -6,7 +6,14 @@ import { getFieldErrorId, getFieldHintId } from './utils';
 
 const bem = createBem(styles, 'form-field');
 
-export function FormField({ id, label, hint, error, isRequired = false, children }: IFormFieldProps): ReactElement {
+export function FormField({
+  id,
+  label,
+  hint,
+  error,
+  isRequired = false,
+  children,
+}: IFormFieldProps): ReactElement {
   const rootClassName: string = bem.block({ invalid: Boolean(error) });
   const labelClassName: string = bem.element('label');
   const requiredClassName: string = bem.element('required');

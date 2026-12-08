@@ -29,7 +29,10 @@ describe('TheHeader', () => {
   it('shows the organizer panel link only for organizers', () => {
     render(<TheHeader user={{ name: 'João', role: 'ORGANIZER' }} />);
 
-    expect(screen.getByRole('link', { name: 'Painel do Organizador' })).toHaveAttribute('href', '/organizer');
+    expect(screen.getByRole('link', { name: 'Painel do Organizador' })).toHaveAttribute(
+      'href',
+      '/organizer',
+    );
   });
 
   it('shows a loading status instead of session actions', () => {

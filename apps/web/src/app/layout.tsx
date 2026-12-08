@@ -2,6 +2,7 @@ import '@eventos/design-tokens/css';
 import '@/styles/globals.scss';
 import type { Metadata } from 'next';
 import type { ReactElement, ReactNode } from 'react';
+import { AppProviders } from '@/providers/AppProviders';
 
 export const metadata: Metadata = {
   title: 'Eventos & Ingressos',
@@ -15,7 +16,9 @@ export interface IRootLayoutProps {
 export default function RootLayout({ children }: IRootLayoutProps): ReactElement {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        <AppProviders>{children}</AppProviders>
+      </body>
     </html>
   );
 }

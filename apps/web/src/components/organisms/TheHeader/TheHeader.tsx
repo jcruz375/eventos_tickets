@@ -51,8 +51,12 @@ export function TheHeader({ user, isLoading = false, onLogout }: ITheHeaderProps
     </>
   );
 
-  const loadingSession: ReactElement = <span className={statusClassName}>{HEADER_LABELS.LOADING}</span>;
-  const sessionContent: ReactElement = isLoading ? loadingSession : (authenticatedSession ?? guestSession);
+  const loadingSession: ReactElement = (
+    <span className={statusClassName}>{HEADER_LABELS.LOADING}</span>
+  );
+  const sessionContent: ReactElement = isLoading
+    ? loadingSession
+    : (authenticatedSession ?? guestSession);
 
   return (
     <header className={rootClassName}>

@@ -17,9 +17,12 @@
   "dependencies": {
     "@eventos/design-tokens": "workspace:*",
     "@eventos/graphql": "workspace:*",
+    "@tanstack/react-query": "^5.108.6",
+    "graphql-request": "^7.4.0",
     "next": "^15.3.0",
     "react": "19.0.0",
-    "react-dom": "19.0.0"
+    "react-dom": "19.0.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eventos/eslint-config": "workspace:*",

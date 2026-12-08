@@ -6,7 +6,11 @@ export function getFieldErrorId(fieldId: string): string {
   return `${fieldId}-error`;
 }
 
-export function getFieldDescribedBy(fieldId: string, hasHint: boolean, hasError: boolean): string | undefined {
+export function getFieldDescribedBy(
+  fieldId: string,
+  hasHint: boolean,
+  hasError: boolean,
+): string | undefined {
   const ids: string[] = [];
   if (hasHint) {
     ids.push(getFieldHintId(fieldId));
