@@ -12,16 +12,25 @@ Sobe apenas os serviços essenciais:
 - **MinIO** (`9000` / Console `9001`)
 - **Mailpit** (`1025` / UI `8025`)
 
-## Profile `api` (API Containerizada)
+## Profile `api` (API Containerizada com Auto-Migrate & Hot-Reload)
 
-Builda e sobe `@eventos/api` (`apps/api/Dockerfile`) conectada diretamente aos serviços do profile `core`:
+Builda e sobe `@eventos/api` (`apps/api/Dockerfile`) conectada diretamente aos serviços do profile `core`, executando migrations automaticamente na inicialização e mantendo hot-reload (`tsx watch`) para `src/`, schemas `.graphql` e `drizzle/` sem precisar reiniciar o container:
 
 - **API (`@eventos/api`)** (`4000` — `/health`, `/ready`, `/graphql`)
 
 ```powershell
-docker compose -f infra/docker-compose.yml --profile core --profile api up -d --build
-docker compose -f infra/docker-compose.yml --profile api logs -f
-docker compose -f infra/docker-compose.yml --profile core --profile api down
+pnpm docker:up
+pnpm docker:logs
+pnpm docker:down
+```
+
+Atalhos rápidos de banco + reload da API sem reiniciar o container:
+
+```powershell
+pnpm db:migrate
+pnpm db:seed
+pnpm db:reload
+pnpm api:reload
 ```
 
 _(Os profiles `observability`, `scale` e `loadtest` serão adicionados nas sprints correspondentes.)_

@@ -46,12 +46,17 @@ Monorepo **Turborepo + pnpm workspaces** com arquitetura DDD modular, tempo real
    pnpm codegen
    pnpm --filter @eventos/graphql build
    ```
-5. Suba os serviços essenciais (`core`) e a API (`@eventos/api`) no Docker e verifique se estão saudáveis (`healthy`):
+5. Suba os serviços essenciais (`core`) e a API (`@eventos/api`) no Docker (já aplica as migrations automaticamente no boot e mantém hot-reload de código, `.graphql` e `drizzle/` sem reiniciar o container):
    ```powershell
-   pnpm docker:api:up
+   pnpm docker:up
    docker compose -f infra/docker-compose.yml --profile core --profile api ps
    ```
-   _(Para subir apenas a infraestrutura sem o container da API, use `pnpm docker:core:up`. Para logs da API no Docker: `pnpm docker:api:logs`; para derrubar: `pnpm docker:api:down`.)_
+   _(Atalho equivalente: `pnpm run up` ou `pnpm docker:api:up`. Nota: `pnpm up` sem `run` é o comando nativo de atualização de pacotes do `pnpm`. Para subir apenas a infraestrutura sem o container da API, use `pnpm docker:core:up`. Para logs da API no Docker: `pnpm docker:logs`; para derrubar: `pnpm docker:down`.)_
+   - **Reload rápido de banco e backend (sem reiniciar o container):**
+     - `pnpm db:migrate` — aplica migrations pendentes e recarrega a API em execução.
+     - `pnpm db:seed` — executa o seed idempotente e recarrega a API em execução.
+     - `pnpm db:reload` — aplica migrations + seed e recarrega a API em execução.
+     - `pnpm api:reload` — força apenas o reload rápido do processo da API.
 6. Valide todos os _quality gates_:
    ```powershell
    pnpm lint

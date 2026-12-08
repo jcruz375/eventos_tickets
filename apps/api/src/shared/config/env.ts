@@ -1,5 +1,9 @@
-import 'dotenv/config';
+import { resolve } from 'node:path';
+import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
+
+loadDotenv({ path: resolve(import.meta.dirname, '../../../../../.env') });
+loadDotenv();
 
 const HEX_KEY_PATTERN = /^[0-9a-fA-F]{64}$/;
 const MIN_SECRET_LENGTH = 16;
@@ -27,6 +31,7 @@ const envSchema = z.object({
     .regex(HEX_KEY_PATTERN)
     .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
   COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  AUTO_MIGRATE: z.enum(['true', 'false']).optional(),
   MINIO_ENDPOINT: z.string().default('http://localhost:9000'),
   MINIO_PUBLIC_URL: z.string().default('http://localhost:9000'),
   MINIO_REGION: z.string().default('us-east-1'),
@@ -42,3 +47,7 @@ export const env: TEnv = envSchema.parse(process.env);
 export const isCookieSecure: boolean = env.COOKIE_SECURE
   ? env.COOKIE_SECURE === 'true'
   : env.NODE_ENV === 'production';
+
+export const isAutoMigrate: boolean = env.AUTO_MIGRATE
+  ? env.AUTO_MIGRATE === 'true'
+  : env.NODE_ENV !== 'test';

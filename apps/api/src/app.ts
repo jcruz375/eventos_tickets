@@ -18,6 +18,8 @@ import {
   createQueryComplexityPlugin,
 } from '@/shared/presentation/graphql/securityPlugins.js';
 
+const STARTED_AT = new Date().toISOString();
+
 export interface ICreateAppOptions {
   identityModule?: IIdentityModule;
   catalogModule?: ICatalogModule;
@@ -45,6 +47,7 @@ export function createApp(options: ICreateAppOptions = {}): Express {
       status: 'ok',
       service: 'eventos-api',
       timestamp: new Date().toISOString(),
+      startedAt: STARTED_AT,
     });
   });
 

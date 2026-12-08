@@ -1,4 +1,5 @@
-import 'dotenv/config';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { eq } from 'drizzle-orm';
 import { Event } from '@/modules/catalog/domain/entities/Event.js';
 import { Sector } from '@/modules/catalog/domain/entities/Sector.js';
@@ -17,6 +18,7 @@ import { DrizzleUserRepository } from '@/modules/identity/infrastructure/persist
 import { users } from '@/modules/identity/infrastructure/persistence/schema.js';
 import { env } from '@/shared/config/env.js';
 import { createDb, createDbPool } from '@/shared/infrastructure/database/db.js';
+import { triggerApiReload } from '@/shared/infrastructure/database/reloadTrigger.js';
 import { logger } from '@/shared/infrastructure/logger/logger.js';
 
 async function ensureOrganizerUser(db: ReturnType<typeof createDb>): Promise<string> {
@@ -47,8 +49,8 @@ async function ensureOrganizerUser(db: ReturnType<typeof createDb>): Promise<str
   return user.id;
 }
 
-async function seed(): Promise<void> {
-  const pool = createDbPool(env.DATABASE_URL);
+export async function runSeed(databaseUrl: string = env.DATABASE_URL): Promise<void> {
+  const pool = createDbPool(databaseUrl);
   const db = createDb(pool);
 
   try {
@@ -230,7 +232,19 @@ async function seed(): Promise<void> {
   }
 }
 
-seed().catch((error: unknown) => {
-  logger.error({ err: error }, 'Seed failed');
-  process.exit(1);
-});
+const isCli =
+  process.argv[1] !== undefined && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+
+if (isCli) {
+  runSeed(env.DATABASE_URL)
+    .then(async (): Promise<void> => {
+      const reloadResult = await triggerApiReload(env.API_PORT);
+      if (reloadResult.reloaded) {
+        logger.info('Running API reloaded without container restart');
+      }
+    })
+    .catch((error: unknown): void => {
+      logger.error({ err: error }, 'Seed failed');
+      process.exit(1);
+    });
+}
