@@ -8,17 +8,17 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ## Visão Geral
 
-| Sprint       | Foco                                                     | Dependência | Status    |
-| :----------- | :------------------------------------------------------- | :---------- | :-------- |
-| **Sprint 0** | Fundação do Monorepo, Qualidade, Tokens & Docker `core`  | —           | Concluída |
-| **Sprint 1** | Identity & Autenticação (API + Web + Mobile)             | Sprint 0    | Concluída |
-| **Sprint 2** | Catalog, Lotes, MinIO & Mapa de Assentos (2 níveis)      | Sprint 1    | Concluída |
-| **Sprint 3** | Reserva Temporária (10 min), Zero Overselling & Outbox   | Sprint 2    | Pendente  |
-| **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Pendente  |
-| **Sprint 5** | Sala de Espera, Fila Virtual & Tempo Real (SSE)          | Sprint 3–4  | Pendente  |
-| **Sprint 6** | Mobile Comprador (Carteira TOTP Offline & Transferência) | Sprint 4–5  | Pendente  |
-| **Sprint 7** | Mobile Portaria / Staff (Scanner & Offline-First SQLite) | Sprint 6    | Pendente  |
-| **Sprint 8** | Antifraude, Torre de Controle (LGTM), Caos, Escala & E2E | Sprint 5–7  | Pendente  |
+| Sprint       | Foco                                                     | Dependência | Status                                   |
+| :----------- | :------------------------------------------------------- | :---------- | :--------------------------------------- |
+| **Sprint 0** | Fundação do Monorepo, Qualidade, Tokens & Docker `core`  | —           | Concluída                                |
+| **Sprint 1** | Identity & Autenticação (API + Web + Mobile)             | Sprint 0    | Concluída                                |
+| **Sprint 2** | Catalog, Lotes, MinIO & Mapa de Assentos (2 níveis)      | Sprint 1    | Concluída                                |
+| **Sprint 3** | Reserva Temporária (10 min), Zero Overselling & Outbox   | Sprint 2    | Em revisão (pendente Git/Docker/amqplib) |
+| **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Pendente                                 |
+| **Sprint 5** | Sala de Espera, Fila Virtual & Tempo Real (SSE)          | Sprint 3–4  | Pendente                                 |
+| **Sprint 6** | Mobile Comprador (Carteira TOTP Offline & Transferência) | Sprint 4–5  | Pendente                                 |
+| **Sprint 7** | Mobile Portaria / Staff (Scanner & Offline-First SQLite) | Sprint 6    | Pendente                                 |
+| **Sprint 8** | Antifraude, Torre de Controle (LGTM), Caos, Escala & E2E | Sprint 5–7  | Pendente                                 |
 
 ---
 
@@ -104,17 +104,23 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ### Tarefas
 
-- [ ] Implementar migrations Drizzle de `orders`, `order_items` (com índice `UNIQUE` parcial `uq_active_seat_order_item`), `event_cpf_quotas` e `outbox_events`.
-- [ ] Implementar escudo Redis `RedisSeatLockService` (`SET NX EX 600` + liberação segura via script **Lua**).
-- [ ] Implementar middleware/helper de `Idempotency-Key` (`idem:{scope}:{key}`) e _rate limiting_ distribuído no Redis.
-- [ ] Implementar `ReserveSeatsUseCase` e `ReleaseExpiredReservationUseCase` (módulo `ticketing`):
+- [x] Implementar migrations Drizzle de `orders`, `order_items` (com índice `UNIQUE` parcial `uq_active_seat_order_item`), `event_cpf_quotas` e `outbox_events`.
+- [x] Implementar escudo Redis `RedisSeatLockService` (`SET NX EX 600` + liberação segura via script **Lua**).
+- [x] Implementar middleware/helper de `Idempotency-Key` (`idem:{scope}:{key}`) e _rate limiting_ distribuído no Redis.
+- [x] Implementar `ReserveSeatsUseCase` e `ReleaseExpiredReservationUseCase` (módulo `ticketing`):
   - Ordem determinística de `SELECT ... FOR UPDATE`: `ticket_batches` → `sectors` → `event_cpf_quotas` → `seats`.
   - Validação de cota 40% meia-entrada por setor e limite `max_tickets_per_cpf`.
   - Virada automática de lote (`sold + reserved >= capacity` abre próximo; expiração devolve ao lote anterior se `sold < capacity`; validação de `starts_at`/`ends_at`).
   - Gravação de `reservation.created` em `outbox_events` na mesma transação.
-- [ ] Configurar topologia RabbitMQ (`events.topic`, `reservations.delay` com TTL `600000ms` + DLX, `events.dlx` → `q.dead_letter`).
-- [ ] Criar processo `worker` com: `outbox-relay` (`FOR UPDATE SKIP LOCKED`), consumer `q.reservations.expire`, `reservation-sweeper` (backup SQL a cada 30s) e _scheduler_ de virada de lote por data/hora.
-- [ ] UI Web de seleção de assentos/meia-entrada, store Zustand (`SNAKE_CASE`), cronômetro regressivo rígido de 10 min e cancelamento/abandono voluntário.
+- [x] Configurar topologia RabbitMQ (`events.topic`, `reservations.delay` com TTL `600000ms` + DLX, `events.dlx` → `q.dead_letter`).
+- [x] Criar processo `worker` com: `outbox-relay` (`FOR UPDATE SKIP LOCKED`), consumer `q.reservations.expire`, `reservation-sweeper` (backup SQL a cada 30s) e _scheduler_ de virada de lote por data/hora.
+- [x] UI Web de seleção de assentos/meia-entrada, store Zustand (`SNAKE_CASE`), cronômetro regressivo rígido de 10 min e cancelamento/abandono voluntário.
+
+### Pendências (requerem ação local)
+
+- [x] Criar branch no padrão `feat-sprint-3-{tarefa da sprint}` (`feat-sprint-3-reserva-temporaria-outbox`) e realizar os commits por tarefa.
+- [ ] Instalar `amqplib` e `@types/amqplib` em `apps/api` (`pnpm --filter @eventos/api add amqplib` e `pnpm --filter @eventos/api add -D @types/amqplib`) para ativar a conexão AMQP real no `RabbitMqMessageBroker`.
+- [ ] Subir infraestrutura Docker `core` (`pnpm docker:core:up`), rodar `pnpm db:migrate` e executar os testes de concorrência/integração reais (`pnpm --filter @eventos/api test:integration`).
 
 ### Critérios de Aceite
 
