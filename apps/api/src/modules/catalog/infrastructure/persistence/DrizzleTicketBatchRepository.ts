@@ -28,6 +28,8 @@ export class DrizzleTicketBatchRepository implements ITicketBatchRepository {
         sortOrder: row.sortOrder,
         priceCents: row.priceCents,
         capacity: row.capacity,
+        reservedCount: row.reservedCount,
+        soldCount: row.soldCount,
         status: row.status,
         startsAt: row.startsAt,
         endsAt: row.endsAt,
@@ -70,6 +72,33 @@ export class DrizzleTicketBatchRepository implements ITicketBatchRepository {
       .from(ticketBatches)
       .where(inArray(ticketBatches.sectorId, [...sectorIds]))
       .orderBy(asc(ticketBatches.sortOrder));
+    return rows.map(TicketBatchMapper.toDomain);
+  }
+
+  public async findBySectorIdsForUpdate(
+    sectorIds: readonly string[],
+    tx: ITransactionContext,
+  ): Promise<TicketBatch[]> {
+    if (sectorIds.length === 0) {
+      return [];
+    }
+    const executor = resolveExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(ticketBatches)
+      .where(inArray(ticketBatches.sectorId, [...sectorIds]))
+      .orderBy(asc(ticketBatches.id))
+      .for('update');
+    return rows.map(TicketBatchMapper.toDomain);
+  }
+
+  public async findAllScheduledOrActive(tx?: ITransactionContext): Promise<TicketBatch[]> {
+    const executor = resolveExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(ticketBatches)
+      .where(inArray(ticketBatches.status, ['SCHEDULED', 'ACTIVE']))
+      .orderBy(asc(ticketBatches.sectorId), asc(ticketBatches.sortOrder));
     return rows.map(TicketBatchMapper.toDomain);
   }
 }

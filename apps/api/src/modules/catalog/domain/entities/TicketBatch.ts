@@ -158,6 +158,39 @@ export class TicketBatch extends Entity<ITicketBatchProps> {
     return true;
   }
 
+  public reserve(quantity: number): void {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new InvalidBatchConfigError('A quantidade reservada deve ser um inteiro >= 1.');
+    }
+    if (this.remainingCapacity() < quantity) {
+      throw new InvalidBatchConfigError('Capacidade insuficiente no lote.');
+    }
+    this.props.reservedCount += quantity;
+  }
+
+  public releaseReservation(quantity: number): void {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new InvalidBatchConfigError('A quantidade liberada deve ser um inteiro >= 1.');
+    }
+    this.props.reservedCount = Math.max(0, this.props.reservedCount - quantity);
+  }
+
+  public activate(): void {
+    this.props.status = 'ACTIVE';
+  }
+
+  public schedule(): void {
+    this.props.status = 'SCHEDULED';
+  }
+
+  public close(): void {
+    this.props.status = 'CLOSED';
+  }
+
+  public markSoldOut(): void {
+    this.props.status = 'SOLD_OUT';
+  }
+
   public update(input: IUpdateTicketBatchProps): void {
     const nextName = input.name !== undefined ? validateBatchName(input.name) : this.props.name;
     const nextSortOrder = input.sortOrder ?? this.props.sortOrder;

@@ -1,0 +1,72 @@
+enum OrderStatus {
+  RESERVED
+  PAID
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+enum OrderItemStatus {
+  RESERVED
+  SOLD
+  EXPIRED
+  CANCELLED
+}
+
+enum FraudStatus {
+  CLEAR
+  FLAGGED
+  BLOCKED
+}
+
+enum PricingTier {
+  FULL
+  HALF
+}
+
+type OrderItem {
+  id: UUID!
+  orderId: UUID!
+  sectorId: UUID!
+  batchId: UUID!
+  seatId: UUID
+  pricingTier: PricingTier!
+  unitPriceCents: Int!
+  status: OrderItemStatus!
+}
+
+type Order {
+  id: UUID!
+  eventId: UUID!
+  buyerId: UUID!
+  status: OrderStatus!
+  fraudStatus: FraudStatus!
+  totalCents: Int!
+  expiresAt: DateTime!
+  remainingSeconds: Int!
+  paidAt: DateTime
+  cancelledAt: DateTime
+  createdAt: DateTime!
+  items: [OrderItem!]!
+}
+
+input ReserveTicketItemInput {
+  sectorId: UUID!
+  seatId: UUID
+  pricingTier: PricingTier!
+}
+
+input ReserveTicketsInput {
+  eventId: UUID!
+  items: [ReserveTicketItemInput!]!
+}
+
+extend type Query {
+  myActiveReservation(eventId: UUID!): Order
+  order(id: UUID!): Order
+}
+
+extend type Mutation {
+  reserveTickets(input: ReserveTicketsInput!): Order!
+  cancelReservation(orderId: UUID!): Order!
+}

@@ -1,0 +1,11 @@
+mutation ReserveTickets($input: ReserveTicketsInput!) {
+  reserveTickets(input: $input) {
+    ...OrderFields
+  }
+}
+
+mutation CancelReservation($orderId: UUID!) {
+  cancelReservation(orderId: $orderId) {
+    ...OrderFields
+  }
+}

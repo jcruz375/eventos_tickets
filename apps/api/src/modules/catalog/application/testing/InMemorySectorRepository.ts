@@ -33,6 +33,13 @@ export class InMemorySectorRepository implements ISectorRepository {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  public async findByIdsForUpdate(sectorIds: readonly string[]): Promise<Sector[]> {
+    const idSet = new Set(sectorIds);
+    return Array.from(this.items.values())
+      .filter((sector) => idSet.has(sector.id))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  }
+
   public async findByEventIdAndName(eventId: string, name: string): Promise<Sector | null> {
     for (const sector of this.items.values()) {
       if (sector.eventId === eventId && sector.name === name) {

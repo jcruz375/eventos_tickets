@@ -5,6 +5,7 @@ import { createApp } from '@/app.js';
 import { makeInMemoryCatalogModule } from '@/modules/catalog/application/testing/makeInMemoryCatalogModule.js';
 import { makeInMemoryIdentityModule } from '@/modules/identity/application/testing/makeInMemoryIdentityModule.js';
 import { VALID_CPF } from '@/modules/identity/application/testing/makeIdentityHarness.js';
+import { makeInMemoryTicketingModule } from '@/modules/ticketing/application/testing/makeInMemoryTicketingModule.js';
 
 interface IGraphQLError {
   message: string;
@@ -23,9 +24,10 @@ describe('catalog GraphQL (HTTP, DataLoader & Envelop security)', () => {
   let prodUrl: string;
   const identityModule = makeInMemoryIdentityModule();
   const catalogModule = makeInMemoryCatalogModule(identityModule.facade);
+  const ticketingModule = makeInMemoryTicketingModule(catalogModule.facade, identityModule.facade);
 
   beforeAll(async () => {
-    const app = createApp({ identityModule, catalogModule });
+    const app = createApp({ identityModule, catalogModule, ticketingModule });
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/graphql`;
@@ -36,6 +38,7 @@ describe('catalog GraphQL (HTTP, DataLoader & Envelop security)', () => {
     const prodApp = createApp({
       identityModule,
       catalogModule,
+      ticketingModule,
       disableIntrospection: true,
       maxQueryDepth: 7,
       maxQueryAliases: 15,

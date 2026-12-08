@@ -2,7 +2,9 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import { createApp } from '@/app.js';
+import { makeInMemoryCatalogModule } from '@/modules/catalog/application/testing/makeInMemoryCatalogModule.js';
 import { makeInMemoryIdentityModule } from '@/modules/identity/application/testing/makeInMemoryIdentityModule.js';
+import { makeInMemoryTicketingModule } from '@/modules/ticketing/application/testing/makeInMemoryTicketingModule.js';
 
 interface IHealthResponse {
   status: string;
@@ -21,7 +23,13 @@ describe('API smoke checks', () => {
   let baseUrl: string;
 
   beforeAll(async () => {
-    const app = createApp({ identityModule: makeInMemoryIdentityModule() });
+    const identityModule = makeInMemoryIdentityModule();
+    const catalogModule = makeInMemoryCatalogModule(identityModule.facade);
+    const app = createApp({
+      identityModule,
+      catalogModule,
+      ticketingModule: makeInMemoryTicketingModule(catalogModule.facade, identityModule.facade),
+    });
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         const address = server.address() as AddressInfo;

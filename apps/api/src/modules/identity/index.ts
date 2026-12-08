@@ -28,8 +28,16 @@ import { DrizzleUserRepository } from './infrastructure/persistence/DrizzleUserR
 
 export type { TUserRole } from '@/modules/identity/domain/constants.js';
 
+export interface IUserIdentitySummary {
+  id: string;
+  name: string;
+  cpfHash: string;
+  cpfMasked: string;
+}
+
 export interface IIdentityFacade extends IAccessTokenVerifier {
   verifyAccessToken: IAccessTokenVerifier['verifyAccessToken'];
+  findUserIdentityById(userId: string): Promise<IUserIdentitySummary | null>;
 }
 
 export interface IIdentityModule {
@@ -78,6 +86,18 @@ export function createIdentityModuleWithDeps(deps: IIdentityModuleDeps): IIdenti
   return {
     facade: {
       verifyAccessToken: (token: string) => deps.tokenService.verifyAccessToken(token),
+      findUserIdentityById: async (userId: string): Promise<IUserIdentitySummary | null> => {
+        const user = await deps.userRepository.findById(userId);
+        if (!user) {
+          return null;
+        }
+        return {
+          id: user.id,
+          name: user.name,
+          cpfHash: user.cpfHash,
+          cpfMasked: user.cpfMasked,
+        };
+      },
     },
     resolvers,
     dispose: async (): Promise<void> => {

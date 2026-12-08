@@ -5,6 +5,7 @@ import { createApp } from '@/app.js';
 import { makeInMemoryCatalogModule } from '@/modules/catalog/application/testing/makeInMemoryCatalogModule.js';
 import { makeInMemoryIdentityModule } from '@/modules/identity/application/testing/makeInMemoryIdentityModule.js';
 import { VALID_CPF } from '@/modules/identity/application/testing/makeIdentityHarness.js';
+import { makeInMemoryTicketingModule } from '@/modules/ticketing/application/testing/makeInMemoryTicketingModule.js';
 
 interface IGraphQLError {
   message: string;
@@ -37,9 +38,11 @@ describe('identity GraphQL (HTTP)', () => {
 
   beforeAll(async () => {
     const identityModule = makeInMemoryIdentityModule();
+    const catalogModule = makeInMemoryCatalogModule(identityModule.facade);
     const app = createApp({
       identityModule,
-      catalogModule: makeInMemoryCatalogModule(identityModule.facade),
+      catalogModule,
+      ticketingModule: makeInMemoryTicketingModule(catalogModule.facade, identityModule.facade),
     });
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {

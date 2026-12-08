@@ -28,6 +28,8 @@ export class DrizzleSectorRepository implements ISectorRepository {
         capacity: row.capacity,
         halfPriceRatio: row.halfPriceRatio,
         halfPriceQuota: row.halfPriceQuota,
+        halfPriceReservedCount: row.halfPriceReservedCount,
+        halfPriceSoldCount: row.halfPriceSoldCount,
         svgShapeJson: row.svgShapeJson,
         gridConfigJson: row.gridConfigJson,
       })
@@ -65,6 +67,23 @@ export class DrizzleSectorRepository implements ISectorRepository {
       .from(sectors)
       .where(inArray(sectors.eventId, [...eventIds]))
       .orderBy(asc(sectors.name));
+    return rows.map(SectorMapper.toDomain);
+  }
+
+  public async findByIdsForUpdate(
+    sectorIds: readonly string[],
+    tx: ITransactionContext,
+  ): Promise<Sector[]> {
+    if (sectorIds.length === 0) {
+      return [];
+    }
+    const executor = resolveExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(sectors)
+      .where(inArray(sectors.id, [...sectorIds]))
+      .orderBy(asc(sectors.id))
+      .for('update');
     return rows.map(SectorMapper.toDomain);
   }
 
