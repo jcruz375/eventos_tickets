@@ -213,7 +213,7 @@ function computeComplexity(
   return total;
 }
 
-export function createQueryComplexityPlugin(maxComplexity = 5000): Plugin {
+export function createQueryComplexityPlugin(maxComplexity = 15000): Plugin {
   const rule: ValidationRule = (context) => {
     const fragments = collectFragments(context);
     return {

@@ -39,7 +39,7 @@ describe('catalog GraphQL (HTTP, DataLoader & Envelop security)', () => {
       disableIntrospection: true,
       maxQueryDepth: 7,
       maxQueryAliases: 15,
-      maxQueryComplexity: 5000,
+      maxQueryComplexity: 15000,
     });
     await new Promise<void>((resolve) => {
       prodServer = prodApp.listen(0, () => {

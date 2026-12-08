@@ -71,7 +71,7 @@ export function createApp(options: ICreateAppOptions = {}): Express {
       createCookiePlugin(cookieJar),
       createMaxDepthPlugin(options.maxQueryDepth ?? 7),
       createMaxAliasesPlugin(options.maxQueryAliases ?? 15),
-      createQueryComplexityPlugin(options.maxQueryComplexity ?? 5000),
+      createQueryComplexityPlugin(options.maxQueryComplexity ?? 15000),
       createDisableIntrospectionPlugin(disableIntrospection),
     ],
     context: ({ request }): IGraphQLContext =>
