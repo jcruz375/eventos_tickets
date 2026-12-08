@@ -25,6 +25,8 @@ export interface IAccessTokenVerifier {
 
 export interface IGraphQLContext {
   requestId: string;
+  idempotencyKey: string | null;
+  clientIp: string;
   user: IAuthenticatedUser | null;
   refreshTokenFromCookie: string | null;
   loaders: {
@@ -63,8 +65,14 @@ export function createGraphQLContext(params: ICreateContextParams): IGraphQLCont
     cookieJar.set(request, [...current, ...serialized]);
   };
 
+  const forwardedFor = request.headers.get('x-forwarded-for');
+  const clientIp = forwardedFor?.split(',')[0]?.trim() || 'unknown';
+  const rawIdempotencyKey = request.headers.get('idempotency-key')?.trim();
+
   return {
     requestId: request.headers.get('x-request-id') ?? randomUUID(),
+    idempotencyKey: rawIdempotencyKey && rawIdempotencyKey.length > 0 ? rawIdempotencyKey : null,
+    clientIp,
     user,
     refreshTokenFromCookie: cookies[REFRESH_COOKIE_NAME] ?? null,
     loaders: {
