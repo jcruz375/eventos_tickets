@@ -27,6 +27,7 @@
     "@graphql-tools/load-files": "^7.0.1",
     "@graphql-tools/schema": "^10.0.23",
     "@graphql-tools/utils": "^13.2.3",
+    "amqplib": "^2.4.3",
     "argon2": "^0.45.2",
     "cookie": "^2.0.2",
     "cors": "^2.8.5",
@@ -45,6 +46,7 @@
   "devDependencies": {
     "@eventos/eslint-config": "workspace:*",
     "@eventos/tsconfig": "workspace:*",
+    "@types/amqplib": "^2.2.1",
     "@types/cors": "^2.8.18",
     "@types/express": "^5.0.3",
     "@types/jsonwebtoken": "^9.0.10",
