@@ -1,4 +1,4 @@
-export type TBaseInputType = 'text' | 'email' | 'password';
+export type TBaseInputType = 'text' | 'email' | 'password' | 'number' | 'datetime-local';
 
 export interface IBaseInputProps {
   id: string;
