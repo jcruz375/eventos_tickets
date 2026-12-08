@@ -143,6 +143,40 @@ services:
     networks:
       - eventos-net
 
+  worker:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    profiles: ['api', 'worker']
+    container_name: eventos-worker
+    command: ['pnpm', '--filter', '@eventos/api', 'worker:dev']
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
+      CHOKIDAR_USEPOLLING: 'true'
+      CHOKIDAR_INTERVAL: '500'
+      DATABASE_URL: postgresql://${POSTGRES_USER:-eventos}:${POSTGRES_PASSWORD:-eventos_dev}@postgres:5432/${POSTGRES_DB:-eventos}
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-eventos}:${RABBITMQ_PASSWORD:-eventos_dev}@rabbitmq:5672
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-access-secret-change-in-production}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-in-production}
+      CPF_HASH_PEPPER: ${CPF_HASH_PEPPER:-dev-cpf-pepper-change-in-production}
+      CPF_ENCRYPTION_KEY: ${CPF_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    volumes:
+      - ../apps/api/src:/app/apps/api/src
+      - ../apps/api/drizzle:/app/apps/api/drizzle
+      - ../apps/api/drizzle.config.ts:/app/apps/api/drizzle.config.ts
+      - ../apps/api/tsconfig.json:/app/apps/api/tsconfig.json
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - eventos-net
+
 volumes:
   postgres_data:
   redis_data:
