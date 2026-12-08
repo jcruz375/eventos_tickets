@@ -30,6 +30,10 @@
     color: var(--color-text-inverse);
   }
 
+  &--full-width {
+    width: 100%;
+  }
+
   &--disabled {
     opacity: 0.5;
     cursor: not-allowed;

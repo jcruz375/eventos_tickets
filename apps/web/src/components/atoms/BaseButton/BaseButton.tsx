@@ -11,14 +11,17 @@ const bem = createBem(styles, 'base-button');
 export function BaseButton({
   label,
   variant = 'primary',
+  type = 'button',
   isDisabled = false,
   isLoading = false,
+  isFullWidth = false,
   onClick,
 }: IBaseButtonProps): ReactElement {
   const isInteractiveDisabled: boolean = isDisabled || isLoading;
   const buttonClassName: string = bem.block({
     [variant]: true,
     disabled: isInteractiveDisabled,
+    'full-width': isFullWidth,
   });
   const labelClassName: string = bem.element('label');
   const displayLabel: string = isLoading ? BASE_BUTTON_LOADING_LABEL : label;
@@ -32,7 +35,7 @@ export function BaseButton({
 
   return (
     <button
-      type="button"
+      type={type}
       className={buttonClassName}
       disabled={isInteractiveDisabled}
       aria-busy={isLoading}

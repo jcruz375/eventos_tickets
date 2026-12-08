@@ -44,3 +44,10 @@ export const Disabled: TStory = {
     isDisabled: true,
   },
 };
+
+export const FullWidth: TStory = {
+  args: {
+    isFullWidth: true,
+    type: 'submit',
+  },
+};

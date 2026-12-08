@@ -1,0 +1,42 @@
+fragment AuthUserFields on AuthUser {
+  id
+  name
+  email
+  cpfMasked
+  role
+  createdAt
+}
+
+mutation Register($input: RegisterInput!) {
+  register(input: $input) {
+    user {
+      ...AuthUserFields
+    }
+    accessToken
+    refreshToken
+  }
+}
+
+mutation Login($input: LoginInput!) {
+  login(input: $input) {
+    user {
+      ...AuthUserFields
+    }
+    accessToken
+    refreshToken
+  }
+}
+
+mutation RefreshSession($input: RefreshSessionInput) {
+  refreshSession(input: $input) {
+    user {
+      ...AuthUserFields
+    }
+    accessToken
+    refreshToken
+  }
+}
+
+mutation Logout($input: LogoutInput) {
+  logout(input: $input)
+}

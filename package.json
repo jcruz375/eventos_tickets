@@ -31,7 +31,8 @@
   },
   "pnpm": {
     "overrides": {
-      "@types/react": "^19.1.6"
+      "@types/react": "^19.1.6",
+      "webpack": "5.101.2"
     }
   },
   "lint-staged": {

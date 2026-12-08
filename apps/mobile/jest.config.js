@@ -3,6 +3,7 @@ module.exports = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
     '^@eventos/design-tokens$': '<rootDir>/../../packages/design-tokens/src/index.ts',
+    '^@eventos/graphql$': '<rootDir>/../../packages/graphql/src/index.ts',
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   transformIgnorePatterns: [

@@ -2,7 +2,9 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadFilesSync } from '@graphql-tools/load-files';
 import { makeExecutableSchema } from '@graphql-tools/schema';
+import type { IResolvers } from '@graphql-tools/utils';
 import type { GraphQLSchema } from 'graphql';
+import type { IGraphQLContext } from '@/shared/presentation/graphql/context.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -12,10 +14,23 @@ export interface IHealthStatus {
   timestamp: string;
 }
 
-export function createGraphQLSchema(): GraphQLSchema {
-  const typeDefs = loadFilesSync(resolve(__dirname, 'base.graphql'));
+export interface ICreateSchemaParams {
+  moduleResolvers: IResolvers<unknown, IGraphQLContext>[];
+}
 
-  const resolvers = {
+function toGlob(path: string): string {
+  return path.replace(/\\/g, '/');
+}
+
+export function createGraphQLSchema(params: ICreateSchemaParams): GraphQLSchema {
+  const typeDefs = [
+    ...loadFilesSync(resolve(__dirname, 'base.graphql')),
+    ...loadFilesSync(
+      toGlob(resolve(__dirname, '../../../modules/*/presentation/graphql/*.graphql')),
+    ),
+  ];
+
+  const baseResolvers: IResolvers<unknown, IGraphQLContext> = {
     Query: {
       health: (): IHealthStatus => ({
         status: 'ok',
@@ -27,6 +42,6 @@ export function createGraphQLSchema(): GraphQLSchema {
 
   return makeExecutableSchema({
     typeDefs,
-    resolvers,
+    resolvers: [baseResolvers, ...params.moduleResolvers],
   });
 }

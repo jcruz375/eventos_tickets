@@ -1,2 +1,2 @@
 export { BaseButton } from './BaseButton';
-export type { IBaseButtonProps, TBaseButtonVariant } from './props';
+export type { IBaseButtonProps, TBaseButtonType, TBaseButtonVariant } from './props';
