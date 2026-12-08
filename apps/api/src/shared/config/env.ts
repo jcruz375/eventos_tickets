@@ -27,6 +27,12 @@ const envSchema = z.object({
     .regex(HEX_KEY_PATTERN)
     .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
   COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  MINIO_ENDPOINT: z.string().default('http://localhost:9000'),
+  MINIO_PUBLIC_URL: z.string().default('http://localhost:9000'),
+  MINIO_REGION: z.string().default('us-east-1'),
+  MINIO_BUCKET: z.string().default('eventos-media'),
+  MINIO_ROOT_USER: z.string().default('eventos_minio'),
+  MINIO_ROOT_PASSWORD: z.string().default('eventos_minio_dev'),
 });
 
 export type TEnv = z.infer<typeof envSchema>;

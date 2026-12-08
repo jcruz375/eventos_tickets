@@ -110,6 +110,12 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-in-production}
       CPF_HASH_PEPPER: ${CPF_HASH_PEPPER:-dev-cpf-pepper-change-in-production}
       CPF_ENCRYPTION_KEY: ${CPF_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000}
+      MINIO_REGION: ${MINIO_REGION:-us-east-1}
+      MINIO_BUCKET: ${MINIO_BUCKET:-eventos-media}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-eventos_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eventos_minio_dev}
     ports:
       - '${API_PORT:-4000}:4000'
     depends_on:
