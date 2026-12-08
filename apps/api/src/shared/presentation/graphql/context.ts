@@ -1,4 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import type {
+  ICatalogLoaderFacade,
+  ICatalogLoaders,
+} from '@/modules/catalog/presentation/graphql/dataloaders.js';
+import { createCatalogLoaders } from '@/modules/catalog/presentation/graphql/dataloaders.js';
 import type { TUserRole } from '@/modules/identity/domain/constants.js';
 import {
   ACCESS_COOKIE_NAME,
@@ -22,6 +27,9 @@ export interface IGraphQLContext {
   requestId: string;
   user: IAuthenticatedUser | null;
   refreshTokenFromCookie: string | null;
+  loaders: {
+    catalog: ICatalogLoaders;
+  };
   setAuthCookies(accessToken: string, refreshToken: string): void;
   clearAuthCookies(): void;
 }
@@ -29,6 +37,7 @@ export interface IGraphQLContext {
 export interface ICreateContextParams {
   request: Request;
   accessTokenVerifier: IAccessTokenVerifier;
+  catalogFacade: ICatalogLoaderFacade;
   cookieJar: TCookieJar;
 }
 
@@ -44,7 +53,7 @@ function extractBearerToken(request: Request): string | null {
 }
 
 export function createGraphQLContext(params: ICreateContextParams): IGraphQLContext {
-  const { request, accessTokenVerifier, cookieJar } = params;
+  const { request, accessTokenVerifier, catalogFacade, cookieJar } = params;
   const cookies = parseCookies(request.headers.get('cookie'));
   const accessToken = extractBearerToken(request) ?? cookies[ACCESS_COOKIE_NAME] ?? null;
   const user = accessToken ? accessTokenVerifier.verifyAccessToken(accessToken) : null;
@@ -58,6 +67,9 @@ export function createGraphQLContext(params: ICreateContextParams): IGraphQLCont
     requestId: request.headers.get('x-request-id') ?? randomUUID(),
     user,
     refreshTokenFromCookie: cookies[REFRESH_COOKIE_NAME] ?? null,
+    loaders: {
+      catalog: createCatalogLoaders(catalogFacade),
+    },
     setAuthCookies: (access: string, refresh: string): void => {
       pushCookies(serializeAuthCookies(access, refresh));
     },

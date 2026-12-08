@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import { createYoga } from 'graphql-yoga';
+import { createCatalogModule, type ICatalogModule } from '@/modules/catalog/index.js';
 import { createIdentityModule, type IIdentityModule } from '@/modules/identity/index.js';
 import { env } from '@/shared/config/env.js';
 import {
@@ -10,14 +11,26 @@ import {
 import { createCookiePlugin, type TCookieJar } from '@/shared/presentation/graphql/cookies.js';
 import { maskGraphQLError } from '@/shared/presentation/graphql/errors.js';
 import { createGraphQLSchema } from '@/shared/presentation/graphql/schema.js';
+import {
+  createDisableIntrospectionPlugin,
+  createMaxAliasesPlugin,
+  createMaxDepthPlugin,
+  createQueryComplexityPlugin,
+} from '@/shared/presentation/graphql/securityPlugins.js';
 
 export interface ICreateAppOptions {
   identityModule?: IIdentityModule;
+  catalogModule?: ICatalogModule;
+  disableIntrospection?: boolean;
+  maxQueryDepth?: number;
+  maxQueryAliases?: number;
+  maxQueryComplexity?: number;
 }
 
 export function createApp(options: ICreateAppOptions = {}): Express {
   const app = express();
   const identityModule = options.identityModule ?? createIdentityModule();
+  const catalogModule = options.catalogModule ?? createCatalogModule(identityModule.facade);
   const cookieJar: TCookieJar = new WeakMap();
 
   app.use(
@@ -42,17 +55,30 @@ export function createApp(options: ICreateAppOptions = {}): Express {
     });
   });
 
+  app.use('/uploads', catalogModule.uploadsRouter);
+
+  const disableIntrospection = options.disableIntrospection ?? env.NODE_ENV === 'production';
+
   const yoga = createYoga({
-    schema: createGraphQLSchema({ moduleResolvers: [identityModule.resolvers] }),
+    schema: createGraphQLSchema({
+      moduleResolvers: [identityModule.resolvers, catalogModule.resolvers],
+    }),
     graphqlEndpoint: '/graphql',
     cors: false,
     logging: false,
     maskedErrors: { maskError: maskGraphQLError },
-    plugins: [createCookiePlugin(cookieJar)],
+    plugins: [
+      createCookiePlugin(cookieJar),
+      createMaxDepthPlugin(options.maxQueryDepth ?? 7),
+      createMaxAliasesPlugin(options.maxQueryAliases ?? 15),
+      createQueryComplexityPlugin(options.maxQueryComplexity ?? 5000),
+      createDisableIntrospectionPlugin(disableIntrospection),
+    ],
     context: ({ request }): IGraphQLContext =>
       createGraphQLContext({
         request,
         accessTokenVerifier: identityModule.facade,
+        catalogFacade: catalogModule.facade,
         cookieJar,
       }),
   });

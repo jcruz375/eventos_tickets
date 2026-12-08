@@ -2,6 +2,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '@/app.js';
+import { makeInMemoryCatalogModule } from '@/modules/catalog/application/testing/makeInMemoryCatalogModule.js';
 import { makeInMemoryIdentityModule } from '@/modules/identity/application/testing/makeInMemoryIdentityModule.js';
 import { VALID_CPF } from '@/modules/identity/application/testing/makeIdentityHarness.js';
 
@@ -35,7 +36,11 @@ describe('identity GraphQL (HTTP)', () => {
   let url: string;
 
   beforeAll(async () => {
-    const app = createApp({ identityModule: makeInMemoryIdentityModule() });
+    const identityModule = makeInMemoryIdentityModule();
+    const app = createApp({
+      identityModule,
+      catalogModule: makeInMemoryCatalogModule(identityModule.facade),
+    });
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/graphql`;
