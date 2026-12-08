@@ -44,13 +44,14 @@ Monorepo **Turborepo + pnpm workspaces** com arquitetura DDD modular, tempo real
    ```powershell
    pnpm --filter @eventos/design-tokens build
    pnpm codegen
+   pnpm --filter @eventos/graphql build
    ```
-5. Suba os serviços essenciais (`core`) no Docker e verifique se estão saudáveis (`healthy`):
+5. Suba os serviços essenciais (`core`) e a API (`@eventos/api`) no Docker e verifique se estão saudáveis (`healthy`):
    ```powershell
-   pnpm docker:core:up
-   docker compose -f infra/docker-compose.yml --profile core ps
+   pnpm docker:api:up
+   docker compose -f infra/docker-compose.yml --profile core --profile api ps
    ```
-   _(Opcional — se quiser rodar também a API `@eventos/api` dentro de container em vez de hot-reload local, use `pnpm docker:api:up`.)_
+   _(Para subir apenas a infraestrutura sem o container da API, use `pnpm docker:core:up`. Para logs da API no Docker: `pnpm docker:api:logs`; para derrubar: `pnpm docker:api:down`.)_
 6. Valide todos os _quality gates_:
    ```powershell
    pnpm lint
@@ -60,10 +61,11 @@ Monorepo **Turborepo + pnpm workspaces** com arquitetura DDD modular, tempo real
    pnpm build
    pnpm --filter @eventos/web build-storybook
    ```
-7. Inicie os servidores de desenvolvimento (com `docker:core:up` ativo):
+7. Inicie os servidores de desenvolvimento locais (Web/Mobile) consumindo a API dockerizada:
    ```powershell
-   pnpm dev
+   pnpm dev --filter='!@eventos/api'
    ```
+   _(Se preferir rodar também a API localmente com hot-reload em vez do container, suba apenas `pnpm docker:core:up` no passo 5 e rode `pnpm dev`.)_
 
 ## Portas Padrão
 
