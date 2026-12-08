@@ -1,0 +1,39 @@
+.reservation-countdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-default);
+  background-color: var(--color-surface-background);
+
+  &__label {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+  }
+
+  &__timer {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-brand-primary);
+  }
+
+  &--warning {
+    border-color: var(--color-feedback-warning);
+  }
+
+  &--warning &__timer {
+    color: var(--color-feedback-warning);
+  }
+
+  &--expired {
+    border-color: var(--color-feedback-danger);
+  }
+
+  &--expired &__timer {
+    color: var(--color-feedback-danger);
+  }
+}

@@ -62,15 +62,17 @@ async function refreshCookieSession(): Promise<boolean> {
 
 export interface IExecuteGraphQLOptions {
   skipRefresh?: boolean;
+  headers?: Record<string, string>;
 }
 
 type TRequestFn = <TResult, TVariables extends Variables>(
   document: TypedDocumentNode<TResult, TVariables>,
   variables?: TVariables,
+  requestHeaders?: Record<string, string>,
 ) => Promise<TResult>;
 
-const sendWebRequest: TRequestFn = (document, variables) =>
-  (webGraphQLClient.request as TRequestFn)(document, variables);
+const sendWebRequest: TRequestFn = (document, variables, requestHeaders) =>
+  (webGraphQLClient.request as TRequestFn)(document, variables, requestHeaders);
 
 export async function executeGraphQL<TResult, TVariables extends Variables>(
   document: TypedDocumentNode<TResult, TVariables>,
@@ -78,13 +80,13 @@ export async function executeGraphQL<TResult, TVariables extends Variables>(
   options: IExecuteGraphQLOptions = {},
 ): Promise<TResult> {
   try {
-    return await sendWebRequest<TResult, TVariables>(document, variables);
+    return await sendWebRequest<TResult, TVariables>(document, variables, options.headers);
   } catch (error) {
     const isUnauthenticated = extractGraphQLErrorCode(error) === 'UNAUTHENTICATED';
     if (!options.skipRefresh && isUnauthenticated) {
       const hasRefreshed = await refreshCookieSession();
       if (hasRefreshed) {
-        return sendWebRequest<TResult, TVariables>(document, variables);
+        return sendWebRequest<TResult, TVariables>(document, variables, options.headers);
       }
     }
     throw error;

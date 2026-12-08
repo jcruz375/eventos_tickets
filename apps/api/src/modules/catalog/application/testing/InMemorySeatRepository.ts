@@ -1,3 +1,4 @@
+import type { TSeatStatus } from '@/modules/catalog/domain/constants.js';
 import type { Seat } from '@/modules/catalog/domain/entities/Seat.js';
 import type { ISeatRepository } from '@/modules/catalog/domain/repositories/ISeatRepository.js';
 
@@ -21,6 +22,35 @@ export class InMemorySeatRepository implements ISeatRepository {
       }
     }
     return result;
+  }
+
+  public async findByIdsForUpdate(seatIds: readonly string[]): Promise<Seat[]> {
+    const idSet = new Set(seatIds);
+    const result: Seat[] = [];
+    for (const sectorSeats of this.itemsBySector.values()) {
+      for (const seat of sectorSeats) {
+        if (idSet.has(seat.id)) {
+          result.push(seat);
+        }
+      }
+    }
+    return result.sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  public async updateStatuses(seatIds: readonly string[], status: TSeatStatus): Promise<void> {
+    const idSet = new Set(seatIds);
+    for (const sectorSeats of this.itemsBySector.values()) {
+      for (const seat of sectorSeats) {
+        if (!idSet.has(seat.id)) {
+          continue;
+        }
+        if (status === 'RESERVED') {
+          seat.reserve();
+        } else if (status === 'AVAILABLE') {
+          seat.releaseReservation();
+        }
+      }
+    }
   }
 
   public async hasLockedSeats(sectorId: string): Promise<boolean> {

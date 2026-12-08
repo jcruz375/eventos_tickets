@@ -8,4 +8,9 @@ export interface ITicketBatchRepository {
   findById(id: string, tx?: ITransactionContext): Promise<TicketBatch | null>;
   findBySectorId(sectorId: string, tx?: ITransactionContext): Promise<TicketBatch[]>;
   findBySectorIds(sectorIds: readonly string[]): Promise<TicketBatch[]>;
+  findBySectorIdsForUpdate(
+    sectorIds: readonly string[],
+    tx: ITransactionContext,
+  ): Promise<TicketBatch[]>;
+  findAllScheduledOrActive(tx?: ITransactionContext): Promise<TicketBatch[]>;
 }

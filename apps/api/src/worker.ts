@@ -1,0 +1,98 @@
+import { createCatalogModule } from '@/modules/catalog/index.js';
+import { createIdentityModule } from '@/modules/identity/index.js';
+import { createTicketingModule } from '@/modules/ticketing/index.js';
+import { env, isAutoMigrate } from '@/shared/config/env.js';
+import { SystemClock } from '@/shared/infrastructure/clock/SystemClock.js';
+import { runMigrations } from '@/shared/infrastructure/database/migrate.js';
+import { logger } from '@/shared/infrastructure/logger/logger.js';
+import { RabbitMqMessageBroker } from '@/shared/infrastructure/messaging/RabbitMqMessageBroker.js';
+import { BatchWindowSchedulerWorker } from '@/workers/BatchWindowSchedulerWorker.js';
+import { OutboxRelayWorker } from '@/workers/OutboxRelayWorker.js';
+import { ReservationExpireConsumer } from '@/workers/ReservationExpireConsumer.js';
+import { ReservationSweeperWorker } from '@/workers/ReservationSweeperWorker.js';
+
+async function bootstrapWorker(): Promise<void> {
+  if (isAutoMigrate) {
+    await runMigrations(env.DATABASE_URL);
+  }
+
+  const clock = new SystemClock();
+  const identityModule = createIdentityModule();
+  const catalogModule = createCatalogModule(identityModule.facade);
+  const ticketingModule = createTicketingModule({
+    catalogPort: catalogModule.facade,
+    identityPort: identityModule.facade,
+  });
+
+  const messageBroker = new RabbitMqMessageBroker(env.RABBITMQ_URL);
+  await messageBroker.connect();
+
+  const workerLogger = {
+    info: (data: Record<string, unknown>, message: string): void => {
+      logger.info(data, message);
+    },
+    warn: (data: Record<string, unknown>, message: string): void => {
+      logger.warn(data, message);
+    },
+  };
+
+  const outboxRelay = new OutboxRelayWorker(
+    ticketingModule.outboxRepository,
+    ticketingModule.unitOfWork,
+    messageBroker,
+    workerLogger,
+    clock,
+  );
+  const expireConsumer = new ReservationExpireConsumer(
+    messageBroker,
+    ticketingModule.releaseExpiredReservation,
+    workerLogger,
+  );
+  const sweeper = new ReservationSweeperWorker(
+    ticketingModule.orderRepository,
+    ticketingModule.releaseExpiredReservation,
+    ticketingModule.unitOfWork,
+    workerLogger,
+    clock,
+  );
+  const batchScheduler = new BatchWindowSchedulerWorker(catalogModule.facade, workerLogger, clock);
+
+  await expireConsumer.register();
+  outboxRelay.start();
+  sweeper.start();
+  batchScheduler.start();
+
+  logger.info('eventos-worker running (outbox-relay, expire-consumer, sweeper, batch-scheduler)');
+
+  let isShuttingDown = false;
+  const shutdown = (): void => {
+    if (isShuttingDown) {
+      return;
+    }
+    isShuttingDown = true;
+    outboxRelay.stop();
+    sweeper.stop();
+    batchScheduler.stop();
+
+    Promise.all([
+      messageBroker.close(),
+      ticketingModule.dispose(),
+      catalogModule.dispose(),
+      identityModule.dispose(),
+    ])
+      .catch((error: unknown) => {
+        logger.error({ err: error }, 'Error shutting down eventos-worker');
+      })
+      .finally(() => {
+        process.exit(0);
+      });
+  };
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+
+bootstrapWorker().catch((error: unknown) => {
+  logger.error({ err: error }, 'Failed to bootstrap eventos-worker');
+  process.exit(1);
+});

@@ -1,0 +1,94 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').primaryKey(),
+    eventId: uuid('event_id').notNull(),
+    buyerId: uuid('buyer_id').notNull(),
+    buyerCpfHash: text('buyer_cpf_hash').notNull(),
+    status: text('status').notNull(),
+    fraudStatus: text('fraud_status').notNull().default('CLEAR'),
+    totalCents: integer('total_cents').notNull(),
+    idempotencyKey: text('idempotency_key').unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_orders_expiring')
+      .on(table.expiresAt)
+      .where(sql`${table.status} = 'RESERVED'`),
+    index('idx_orders_event_buyer').on(table.eventId, table.buyerId),
+    check(
+      'chk_orders_status',
+      sql`${table.status} IN ('RESERVED', 'PAID', 'EXPIRED', 'CANCELLED', 'REFUNDED')`,
+    ),
+    check('chk_orders_fraud_status', sql`${table.fraudStatus} IN ('CLEAR', 'FLAGGED', 'BLOCKED')`),
+    check('chk_orders_total_cents', sql`${table.totalCents} >= 0`),
+  ],
+);
+
+export const orderItems = pgTable(
+  'order_items',
+  {
+    id: uuid('id').primaryKey(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    sectorId: uuid('sector_id').notNull(),
+    batchId: uuid('batch_id').notNull(),
+    seatId: uuid('seat_id'),
+    pricingTier: text('pricing_tier').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    status: text('status').notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_active_seat_order_item')
+      .on(table.seatId)
+      .where(sql`${table.seatId} IS NOT NULL AND ${table.status} IN ('RESERVED', 'SOLD')`),
+    index('idx_order_items_order_id').on(table.orderId),
+    check('chk_order_items_pricing_tier', sql`${table.pricingTier} IN ('FULL', 'HALF')`),
+    check('chk_order_items_unit_price_cents', sql`${table.unitPriceCents} >= 0`),
+    check(
+      'chk_order_items_status',
+      sql`${table.status} IN ('RESERVED', 'SOLD', 'EXPIRED', 'CANCELLED')`,
+    ),
+  ],
+);
+
+export const eventCpfQuotas = pgTable(
+  'event_cpf_quotas',
+  {
+    eventId: uuid('event_id').notNull(),
+    cpfHash: text('cpf_hash').notNull(),
+    reservedCount: integer('reserved_count').notNull().default(0),
+    ownedCount: integer('owned_count').notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.cpfHash] }),
+    check(
+      'chk_event_cpf_quotas_counts',
+      sql`${table.reservedCount} >= 0 AND ${table.ownedCount} >= 0`,
+    ),
+  ],
+);
+
+export type TOrderRow = typeof orders.$inferSelect;
+export type TNewOrderRow = typeof orders.$inferInsert;
+export type TOrderItemRow = typeof orderItems.$inferSelect;
+export type TNewOrderItemRow = typeof orderItems.$inferInsert;
+export type TEventCpfQuotaRow = typeof eventCpfQuotas.$inferSelect;
+export type TNewEventCpfQuotaRow = typeof eventCpfQuotas.$inferInsert;

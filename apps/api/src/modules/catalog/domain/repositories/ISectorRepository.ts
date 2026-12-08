@@ -8,6 +8,7 @@ export interface ISectorRepository {
   findById(id: string, tx?: ITransactionContext): Promise<Sector | null>;
   findByEventId(eventId: string, tx?: ITransactionContext): Promise<Sector[]>;
   findByEventIds(eventIds: readonly string[]): Promise<Sector[]>;
+  findByIdsForUpdate(sectorIds: readonly string[], tx: ITransactionContext): Promise<Sector[]>;
   findByEventIdAndName(
     eventId: string,
     name: string,

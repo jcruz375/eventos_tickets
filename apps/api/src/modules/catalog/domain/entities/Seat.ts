@@ -66,4 +66,18 @@ export class Seat extends Entity<ISeatProps> {
   public get isBlocked(): boolean {
     return this.props.isBlocked;
   }
+
+  public isAvailable(): boolean {
+    return !this.props.isBlocked && this.props.status === 'AVAILABLE';
+  }
+
+  public reserve(): void {
+    this.props.status = 'RESERVED';
+  }
+
+  public releaseReservation(): void {
+    if (!this.props.isBlocked) {
+      this.props.status = 'AVAILABLE';
+    }
+  }
 }

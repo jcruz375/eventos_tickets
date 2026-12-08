@@ -9,10 +9,32 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EventDetailView } from './EventDetailView';
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+  }),
+}));
+
+vi.mock('@/hooks/queries/useTicketingQueries', () => ({
+  useMyActiveReservationQuery: () => ({
+    data: { myActiveReservation: null },
+    refetch: vi.fn(),
+  }),
+  useReserveTicketsMutation: () => ({
+    isPending: false,
+    mutate: vi.fn(),
+  }),
+  useCancelReservationMutation: () => ({
+    isPending: false,
+    mutate: vi.fn(),
+  }),
+}));
+
 vi.mock('@/hooks/queries/useCatalogQueries', () => ({
   useEventBySlugQuery: () => ({
     isLoading: false,
     isError: false,
+    refetch: vi.fn(),
     data: {
       event: {
         id: 'evt-1',

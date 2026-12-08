@@ -1,0 +1,39 @@
+fragment OrderItemFields on OrderItem {
+  id
+  orderId
+  sectorId
+  batchId
+  seatId
+  pricingTier
+  unitPriceCents
+  status
+}
+
+fragment OrderFields on Order {
+  id
+  eventId
+  buyerId
+  status
+  fraudStatus
+  totalCents
+  expiresAt
+  remainingSeconds
+  paidAt
+  cancelledAt
+  createdAt
+  items {
+    ...OrderItemFields
+  }
+}
+
+query MyActiveReservation($eventId: UUID!) {
+  myActiveReservation(eventId: $eventId) {
+    ...OrderFields
+  }
+}
+
+query OrderById($id: UUID!) {
+  order(id: $id) {
+    ...OrderFields
+  }
+}

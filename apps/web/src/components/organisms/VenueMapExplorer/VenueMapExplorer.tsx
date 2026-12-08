@@ -13,7 +13,13 @@ import type { IExplorerBatchItem, IExplorerSectorItem, IVenueMapExplorerProps } 
 
 const bem = createBem(styles, 'venue-map-explorer');
 
-export function VenueMapExplorer({ mapLayout, sectors }: IVenueMapExplorerProps): ReactElement {
+export function VenueMapExplorer({
+  mapLayout,
+  sectors,
+  selectedSeatCodes,
+  onToggleSeat,
+  onAddGeneralAdmission,
+}: IVenueMapExplorerProps): ReactElement {
   const [selectedSectorId, setSelectedSectorId] = useState<string | null>(null);
   const [inspectedSeat, setInspectedSeat] = useState<ISeatGridItem | null>(null);
 
@@ -54,6 +60,15 @@ export function VenueMapExplorer({ mapLayout, sectors }: IVenueMapExplorerProps)
 
   const handleSeatClick = (seat: ISeatGridItem): void => {
     setInspectedSeat(seat);
+    if (selectedSector && onToggleSeat) {
+      onToggleSeat(selectedSector, seat);
+    }
+  };
+
+  const handleAddGaClick = (): void => {
+    if (selectedSector && onAddGeneralAdmission) {
+      onAddGeneralAdmission(selectedSector);
+    }
   };
 
   if (!selectedSector) {
@@ -88,6 +103,10 @@ export function VenueMapExplorer({ mapLayout, sectors }: IVenueMapExplorerProps)
     );
   });
 
+  const activeSeatCodes: readonly string[] =
+    selectedSeatCodes ?? (inspectedSeat ? [inspectedSeat.code] : []);
+  const inspectedPrefix: string = onToggleSeat ? 'Assento selecionado:' : 'Assento inspecionado:';
+
   const isSeatedWithGrid =
     selectedSector.kind === SectorKind.Seated && Boolean(selectedSector.gridConfig);
 
@@ -97,24 +116,29 @@ export function VenueMapExplorer({ mapLayout, sectors }: IVenueMapExplorerProps)
         <SeatGrid
           gridConfig={selectedSector.gridConfig}
           seats={selectedSector.seats}
-          selectedSeatCodes={inspectedSeat ? [inspectedSeat.code] : []}
+          selectedSeatCodes={activeSeatCodes}
           mode="inspect"
           onSeatClick={handleSeatClick}
         />
         {inspectedSeat ? (
           <div className={inspectedClassName}>
-            Assento inspecionado: <strong>{inspectedSeat.code}</strong> (Fileira{' '}
+            {inspectedPrefix} <strong>{inspectedSeat.code}</strong> (Fileira{' '}
             {inspectedSeat.rowLabel}, Coluna {inspectedSeat.colNumber})
           </div>
         ) : null}
       </>
     ) : (
       <div className={inspectedClassName}>
-        Setor de admissão geral (sem assento marcado). Disponibilidade:{' '}
-        <strong>
-          {selectedSector.availableCount} / {selectedSector.capacity}
-        </strong>
-        .
+        <span>
+          Setor de admissão geral (sem assento marcado). Disponibilidade:{' '}
+          <strong>
+            {selectedSector.availableCount} / {selectedSector.capacity}
+          </strong>
+          .
+        </span>
+        {onAddGeneralAdmission && selectedSector.availableCount > 0 ? (
+          <BaseButton label="Adicionar ingresso" variant="primary" onClick={handleAddGaClick} />
+        ) : null}
       </div>
     );
 

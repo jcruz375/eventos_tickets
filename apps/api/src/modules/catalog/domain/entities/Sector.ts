@@ -186,4 +186,28 @@ export class Sector extends Entity<ISectorProps> {
     this.props.capacity = activeSeatCount;
     this.props.halfPriceQuota = nextQuota;
   }
+
+  public remainingHalfPriceQuota(): number {
+    return Math.max(
+      0,
+      this.props.halfPriceQuota - this.props.halfPriceReservedCount - this.props.halfPriceSoldCount,
+    );
+  }
+
+  public reserveHalfPrice(quantity: number): void {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new InvalidSectorConfigError('A quantidade de meia-entrada deve ser um inteiro >= 1.');
+    }
+    if (this.remainingHalfPriceQuota() < quantity) {
+      throw new InvalidSectorConfigError('Cota de meia-entrada insuficiente no setor.');
+    }
+    this.props.halfPriceReservedCount += quantity;
+  }
+
+  public releaseHalfPriceReservation(quantity: number): void {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new InvalidSectorConfigError('A quantidade liberada de meia-entrada deve ser >= 1.');
+    }
+    this.props.halfPriceReservedCount = Math.max(0, this.props.halfPriceReservedCount - quantity);
+  }
 }

@@ -3,6 +3,7 @@ import express, { type Express, type Request, type Response } from 'express';
 import { createYoga } from 'graphql-yoga';
 import { createCatalogModule, type ICatalogModule } from '@/modules/catalog/index.js';
 import { createIdentityModule, type IIdentityModule } from '@/modules/identity/index.js';
+import { createTicketingModule, type ITicketingModule } from '@/modules/ticketing/index.js';
 import { env } from '@/shared/config/env.js';
 import {
   createGraphQLContext,
@@ -23,6 +24,7 @@ const STARTED_AT = new Date().toISOString();
 export interface ICreateAppOptions {
   identityModule?: IIdentityModule;
   catalogModule?: ICatalogModule;
+  ticketingModule?: ITicketingModule;
   disableIntrospection?: boolean;
   maxQueryDepth?: number;
   maxQueryAliases?: number;
@@ -33,6 +35,12 @@ export function createApp(options: ICreateAppOptions = {}): Express {
   const app = express();
   const identityModule = options.identityModule ?? createIdentityModule();
   const catalogModule = options.catalogModule ?? createCatalogModule(identityModule.facade);
+  const ticketingModule =
+    options.ticketingModule ??
+    createTicketingModule({
+      catalogPort: catalogModule.facade,
+      identityPort: identityModule.facade,
+    });
   const cookieJar: TCookieJar = new WeakMap();
 
   app.use(
@@ -64,7 +72,11 @@ export function createApp(options: ICreateAppOptions = {}): Express {
 
   const yoga = createYoga({
     schema: createGraphQLSchema({
-      moduleResolvers: [identityModule.resolvers, catalogModule.resolvers],
+      moduleResolvers: [
+        identityModule.resolvers,
+        catalogModule.resolvers,
+        ticketingModule.resolvers,
+      ],
     }),
     graphqlEndpoint: '/graphql',
     cors: false,

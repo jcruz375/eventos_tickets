@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { TSeatStatus } from '@/modules/catalog/domain/constants.js';
 import type { Seat } from '@/modules/catalog/domain/entities/Seat.js';
 import type { ISeatRepository } from '@/modules/catalog/domain/repositories/ISeatRepository.js';
 import { seats } from './schema.js';
@@ -45,6 +46,38 @@ export class DrizzleSeatRepository implements ISeatRepository {
       .where(inArray(seats.sectorId, [...sectorIds]))
       .orderBy(asc(seats.rowLabel), asc(seats.colNumber));
     return rows.map(SeatMapper.toDomain);
+  }
+
+  public async findByIdsForUpdate(
+    seatIds: readonly string[],
+    tx: ITransactionContext,
+  ): Promise<Seat[]> {
+    if (seatIds.length === 0) {
+      return [];
+    }
+    const executor = resolveExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(seats)
+      .where(inArray(seats.id, [...seatIds]))
+      .orderBy(asc(seats.id))
+      .for('update');
+    return rows.map(SeatMapper.toDomain);
+  }
+
+  public async updateStatuses(
+    seatIds: readonly string[],
+    status: TSeatStatus,
+    tx?: ITransactionContext,
+  ): Promise<void> {
+    if (seatIds.length === 0) {
+      return;
+    }
+    const executor = resolveExecutor(this.db, tx);
+    await executor
+      .update(seats)
+      .set({ status })
+      .where(inArray(seats.id, [...seatIds]));
   }
 
   public async hasLockedSeats(sectorId: string, tx?: ITransactionContext): Promise<boolean> {

@@ -24,6 +24,12 @@ import { PublishEventUseCase } from '@/modules/catalog/application/use-cases/Pub
 import { UpdateEventUseCase } from '@/modules/catalog/application/use-cases/UpdateEventUseCase.js';
 import { UpdateSectorUseCase } from '@/modules/catalog/application/use-cases/UpdateSectorUseCase.js';
 import { UpdateTicketBatchUseCase } from '@/modules/catalog/application/use-cases/UpdateTicketBatchUseCase.js';
+import type {
+  TEventStatus,
+  TSeatStatus,
+  TSectorKind,
+  TTicketBatchStatus,
+} from '@/modules/catalog/domain/constants.js';
 import type { IEventRepository } from '@/modules/catalog/domain/repositories/IEventRepository.js';
 import type { ISeatRepository } from '@/modules/catalog/domain/repositories/ISeatRepository.js';
 import type { ISectorRepository } from '@/modules/catalog/domain/repositories/ISectorRepository.js';
@@ -36,7 +42,7 @@ import { MinioObjectStorageService } from './infrastructure/storage/MinioObjectS
 import type { ICatalogLoaderFacade } from '@/modules/catalog/presentation/graphql/dataloaders.js';
 import { createCatalogResolvers } from '@/modules/catalog/presentation/graphql/resolvers.js';
 import { createUploadsRouter } from '@/modules/catalog/presentation/rest/uploadsRouter.js';
-import type { IUnitOfWork } from '@/shared/application/IUnitOfWork.js';
+import type { ITransactionContext, IUnitOfWork } from '@/shared/application/IUnitOfWork.js';
 import { env } from '@/shared/config/env.js';
 import { createDb, createDbPool } from '@/shared/infrastructure/database/db.js';
 import { DrizzleUnitOfWork } from '@/shared/infrastructure/database/DrizzleUnitOfWork.js';
@@ -45,8 +51,95 @@ import type {
   IGraphQLContext,
 } from '@/shared/presentation/graphql/context.js';
 
+export interface IEventReservationPolicy {
+  id: string;
+  status: TEventStatus;
+  salesOpenAt: Date;
+  startsAt: Date;
+  maxTicketsPerCpf: number;
+  reservationTtlSeconds: number;
+}
+
+export interface ILockedBatchState {
+  id: string;
+  sectorId: string;
+  name: string;
+  sortOrder: number;
+  priceCents: number;
+  capacity: number;
+  reservedCount: number;
+  soldCount: number;
+  status: TTicketBatchStatus;
+  startsAt: Date | null;
+  endsAt: Date | null;
+}
+
+export interface ILockedSectorState {
+  id: string;
+  eventId: string;
+  name: string;
+  kind: TSectorKind;
+  capacity: number;
+  halfPriceQuota: number;
+  halfPriceReservedCount: number;
+  halfPriceSoldCount: number;
+}
+
+export interface ILockedSeatState {
+  id: string;
+  sectorId: string;
+  code: string;
+  status: TSeatStatus;
+  isBlocked: boolean;
+}
+
+export interface IBatchInventoryUpdate {
+  id: string;
+  reservedCount: number;
+  soldCount: number;
+  status: TTicketBatchStatus;
+}
+
+export interface ISectorInventoryUpdate {
+  id: string;
+  halfPriceReservedCount: number;
+  halfPriceSoldCount: number;
+}
+
+export interface ISeatStatusInventoryUpdate {
+  seatIds: readonly string[];
+  status: 'AVAILABLE' | 'RESERVED';
+}
+
+export interface IApplyInventoryUpdatesInput {
+  batches: readonly IBatchInventoryUpdate[];
+  sectors: readonly ISectorInventoryUpdate[];
+  seatStatusUpdates: readonly ISeatStatusInventoryUpdate[];
+}
+
 export interface ICatalogFacade extends ICatalogLoaderFacade {
   getPublicUrl(key: string): string;
+  findEventReservationPolicy(
+    eventId: string,
+    tx?: ITransactionContext,
+  ): Promise<IEventReservationPolicy | null>;
+  lockBatchesBySectorIdsForUpdate(
+    sectorIds: readonly string[],
+    tx: ITransactionContext,
+  ): Promise<ILockedBatchState[]>;
+  lockSectorsByIdsForUpdate(
+    sectorIds: readonly string[],
+    tx: ITransactionContext,
+  ): Promise<ILockedSectorState[]>;
+  lockSeatsByIdsForUpdate(
+    seatIds: readonly string[],
+    tx: ITransactionContext,
+  ): Promise<ILockedSeatState[]>;
+  applyInventoryUpdates(
+    params: IApplyInventoryUpdatesInput,
+    tx: ITransactionContext,
+  ): Promise<void>;
+  syncBatchWindows(now: Date): Promise<{ activatedCount: number; closedCount: number }>;
 }
 
 export interface ICatalogModule {
@@ -135,6 +228,148 @@ export function createCatalogModuleWithDeps(deps: ICatalogModuleDeps): ICatalogM
       return rows.map(toSeatOutput);
     },
     getPublicUrl: (key: string): string => deps.objectStorage.getPublicUrl(key),
+    findEventReservationPolicy: async (
+      eventId: string,
+      tx?: ITransactionContext,
+    ): Promise<IEventReservationPolicy | null> => {
+      const event = await deps.eventRepository.findById(eventId, tx);
+      if (!event) {
+        return null;
+      }
+      return {
+        id: event.id,
+        status: event.status,
+        salesOpenAt: event.salesOpenAt,
+        startsAt: event.startsAt,
+        maxTicketsPerCpf: event.maxTicketsPerCpf,
+        reservationTtlSeconds: event.reservationTtlSeconds,
+      };
+    },
+    lockBatchesBySectorIdsForUpdate: async (
+      sectorIds: readonly string[],
+      tx: ITransactionContext,
+    ): Promise<ILockedBatchState[]> => {
+      const rows = await deps.batchRepository.findBySectorIdsForUpdate(sectorIds, tx);
+      return rows.map((batch) => ({
+        id: batch.id,
+        sectorId: batch.sectorId,
+        name: batch.name,
+        sortOrder: batch.sortOrder,
+        priceCents: batch.price.cents,
+        capacity: batch.capacity,
+        reservedCount: batch.reservedCount,
+        soldCount: batch.soldCount,
+        status: batch.status,
+        startsAt: batch.startsAt,
+        endsAt: batch.endsAt,
+      }));
+    },
+    lockSectorsByIdsForUpdate: async (
+      sectorIds: readonly string[],
+      tx: ITransactionContext,
+    ): Promise<ILockedSectorState[]> => {
+      const rows = await deps.sectorRepository.findByIdsForUpdate(sectorIds, tx);
+      return rows.map((sector) => ({
+        id: sector.id,
+        eventId: sector.eventId,
+        name: sector.name,
+        kind: sector.kind,
+        capacity: sector.capacity,
+        halfPriceQuota: sector.halfPriceQuota,
+        halfPriceReservedCount: sector.halfPriceReservedCount,
+        halfPriceSoldCount: sector.halfPriceSoldCount,
+      }));
+    },
+    lockSeatsByIdsForUpdate: async (
+      seatIds: readonly string[],
+      tx: ITransactionContext,
+    ): Promise<ILockedSeatState[]> => {
+      const rows = await deps.seatRepository.findByIdsForUpdate(seatIds, tx);
+      return rows.map((seat) => ({
+        id: seat.id,
+        sectorId: seat.sectorId,
+        code: seat.code,
+        status: seat.status,
+        isBlocked: seat.isBlocked,
+      }));
+    },
+    applyInventoryUpdates: async (
+      params: IApplyInventoryUpdatesInput,
+      tx: ITransactionContext,
+    ): Promise<void> => {
+      for (const batchUpdate of params.batches) {
+        const batch = await deps.batchRepository.findById(batchUpdate.id, tx);
+        if (!batch) {
+          continue;
+        }
+        const delta = batchUpdate.reservedCount - batch.reservedCount;
+        if (delta > 0) {
+          batch.reserve(delta);
+        } else if (delta < 0) {
+          batch.releaseReservation(Math.abs(delta));
+        }
+        if (batchUpdate.status === 'ACTIVE') {
+          batch.activate();
+        } else if (batchUpdate.status === 'SCHEDULED') {
+          batch.schedule();
+        } else if (batchUpdate.status === 'CLOSED') {
+          batch.close();
+        } else if (batchUpdate.status === 'SOLD_OUT') {
+          batch.markSoldOut();
+        }
+        await deps.batchRepository.update(batch, tx);
+      }
+
+      for (const sectorUpdate of params.sectors) {
+        const sector = await deps.sectorRepository.findById(sectorUpdate.id, tx);
+        if (!sector) {
+          continue;
+        }
+        const delta = sectorUpdate.halfPriceReservedCount - sector.halfPriceReservedCount;
+        if (delta > 0) {
+          sector.reserveHalfPrice(delta);
+        } else if (delta < 0) {
+          sector.releaseHalfPriceReservation(Math.abs(delta));
+        }
+        await deps.sectorRepository.update(sector, tx);
+      }
+
+      for (const seatUpdate of params.seatStatusUpdates) {
+        if (seatUpdate.seatIds.length > 0) {
+          await deps.seatRepository.updateStatuses(seatUpdate.seatIds, seatUpdate.status, tx);
+        }
+      }
+    },
+    syncBatchWindows: async (
+      now: Date,
+    ): Promise<{ activatedCount: number; closedCount: number }> => {
+      return deps.unitOfWork.run(async (tx) => {
+        const candidates = await deps.batchRepository.findAllScheduledOrActive(tx);
+        let activatedCount = 0;
+        let closedCount = 0;
+
+        for (const batch of candidates) {
+          if (batch.endsAt && now.getTime() > batch.endsAt.getTime() && batch.status !== 'CLOSED') {
+            batch.close();
+            await deps.batchRepository.update(batch, tx);
+            closedCount += 1;
+            continue;
+          }
+          if (
+            batch.status === 'SCHEDULED' &&
+            batch.startsAt &&
+            now.getTime() >= batch.startsAt.getTime() &&
+            (!batch.endsAt || now.getTime() <= batch.endsAt.getTime())
+          ) {
+            batch.activate();
+            await deps.batchRepository.update(batch, tx);
+            activatedCount += 1;
+          }
+        }
+
+        return { activatedCount, closedCount };
+      });
+    },
   };
 
   return {

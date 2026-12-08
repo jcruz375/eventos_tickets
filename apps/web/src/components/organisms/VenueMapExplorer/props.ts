@@ -31,4 +31,7 @@ export interface IExplorerSectorItem {
 export interface IVenueMapExplorerProps {
   mapLayout: IMapLayoutData;
   sectors: readonly IExplorerSectorItem[];
+  selectedSeatCodes?: readonly string[];
+  onToggleSeat?: (sector: IExplorerSectorItem, seat: ISeatGridItem) => void;
+  onAddGeneralAdmission?: (sector: IExplorerSectorItem) => void;
 }
