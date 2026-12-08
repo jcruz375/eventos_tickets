@@ -11,7 +11,7 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 | Sprint       | Foco                                                     | Dependência | Status    |
 | :----------- | :------------------------------------------------------- | :---------- | :-------- |
 | **Sprint 0** | Fundação do Monorepo, Qualidade, Tokens & Docker `core`  | —           | Concluída |
-| **Sprint 1** | Identity & Autenticação (API + Web + Mobile)             | Sprint 0    | Pendente  |
+| **Sprint 1** | Identity & Autenticação (API + Web + Mobile)             | Sprint 0    | Concluída |
 | **Sprint 2** | Catalog, Lotes, MinIO & Mapa de Assentos (2 níveis)      | Sprint 1    | Pendente  |
 | **Sprint 3** | Reserva Temporária (10 min), Zero Overselling & Outbox   | Sprint 2    | Pendente  |
 | **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Pendente  |
@@ -56,14 +56,14 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ### Tarefas
 
-- [ ] Criar `apps/api/src/shared/` (`Entity`, `ValueObject`, `DomainError`, `IDomainEvent`, `IUnitOfWork`, criptografia AES-256-GCM e HMAC-SHA256 `hashCpf`).
-- [ ] Implementar módulo DDD `identity`: `User`, `Email`, `Cpf` (dígitos verificadores + `cpf_encrypted`, `cpf_hash`, `cpf_masked`), hash `argon2id`, migration Drizzle `users`.
-- [ ] Implementar JWT Access curto (`15m`) + Refresh Token (`7d`) com família e rotação no Redis (`auth:rt:{familyId}`), revogando toda a família em detecção de reuso.
-- [ ] Expor `schema.graphql` (`register`, `login`, `refreshSession`, `logout`, `me`), contexto GraphQL aceitando cookie `HttpOnly` ou header `Authorization: Bearer`, e guards `requireAuth`/`requireRole`.
-- [ ] Rodar `@eventos/graphql` codegen.
-- [ ] Criar atoms/molecules base no `apps/web` (`BaseInput`, `BaseCard`, `BaseAlert`, `FormField`, `TheHeader`) com BEM, Storybook e testes.
-- [ ] Configurar TanStack Query + `graphql-request` + store Zustand de sessão (Web e Mobile, com **mutex de refresh** no Mobile).
-- [ ] Telas de login/cadastro e proteção de Route Groups por `role` no Web e no Mobile.
+- [x] Criar `apps/api/src/shared/` (`Entity`, `ValueObject`, `DomainError`, `IDomainEvent`, `IUnitOfWork`, criptografia AES-256-GCM e HMAC-SHA256 `hashCpf`).
+- [x] Implementar módulo DDD `identity`: `User`, `Email`, `Cpf` (dígitos verificadores + `cpf_encrypted`, `cpf_hash`, `cpf_masked`), hash `argon2id`, migration Drizzle `users`.
+- [x] Implementar JWT Access curto (`15m`) + Refresh Token (`7d`) com família e rotação no Redis (`auth:rt:{familyId}`), revogando toda a família em detecção de reuso.
+- [x] Expor `schema.graphql` (`register`, `login`, `refreshSession`, `logout`, `me`), contexto GraphQL aceitando cookie `HttpOnly` ou header `Authorization: Bearer`, e guards `requireAuth`/`requireRole`.
+- [x] Rodar `@eventos/graphql` codegen.
+- [x] Criar atoms/molecules base no `apps/web` (`BaseInput`, `BaseCard`, `BaseAlert`, `FormField`, `TheHeader`) com BEM, Storybook e testes.
+- [x] Configurar TanStack Query + `graphql-request` + store Zustand de sessão (Web e Mobile, com **mutex de refresh** no Mobile).
+- [x] Telas de login/cadastro e proteção de Route Groups por `role` no Web e no Mobile.
 
 ### Critérios de Aceite
 
