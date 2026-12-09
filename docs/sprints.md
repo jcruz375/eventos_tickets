@@ -8,17 +8,17 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ## Visão Geral
 
-| Sprint       | Foco                                                     | Dependência | Status                                   |
-| :----------- | :------------------------------------------------------- | :---------- | :--------------------------------------- |
-| **Sprint 0** | Fundação do Monorepo, Qualidade, Tokens & Docker `core`  | —           | Concluída                                |
-| **Sprint 1** | Identity & Autenticação (API + Web + Mobile)             | Sprint 0    | Concluída                                |
-| **Sprint 2** | Catalog, Lotes, MinIO & Mapa de Assentos (2 níveis)      | Sprint 1    | Concluída                                |
-| **Sprint 3** | Reserva Temporária (10 min), Zero Overselling & Outbox   | Sprint 2    | Em revisão (pendente Git/Docker/amqplib) |
-| **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Pendente                                 |
-| **Sprint 5** | Sala de Espera, Fila Virtual & Tempo Real (SSE)          | Sprint 3–4  | Pendente                                 |
-| **Sprint 6** | Mobile Comprador (Carteira TOTP Offline & Transferência) | Sprint 4–5  | Pendente                                 |
-| **Sprint 7** | Mobile Portaria / Staff (Scanner & Offline-First SQLite) | Sprint 6    | Pendente                                 |
-| **Sprint 8** | Antifraude, Torre de Controle (LGTM), Caos, Escala & E2E | Sprint 5–7  | Pendente                                 |
+| Sprint       | Foco                                                     | Dependência | Status                                               |
+| :----------- | :------------------------------------------------------- | :---------- | :--------------------------------------------------- |
+| **Sprint 0** | Fundação do Monorepo, Qualidade, Tokens & Docker `core`  | —           | Concluída                                            |
+| **Sprint 1** | Identity & Autenticação (API + Web + Mobile)             | Sprint 0    | Concluída                                            |
+| **Sprint 2** | Catalog, Lotes, MinIO & Mapa de Assentos (2 níveis)      | Sprint 1    | Concluída                                            |
+| **Sprint 3** | Reserva Temporária (10 min), Zero Overselling & Outbox   | Sprint 2    | Em revisão (pendente Git/Docker/amqplib)             |
+| **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Em revisão (pendente validação local Docker/Mailpit) |
+| **Sprint 5** | Sala de Espera, Fila Virtual & Tempo Real (SSE)          | Sprint 3–4  | Pendente                                             |
+| **Sprint 6** | Mobile Comprador (Carteira TOTP Offline & Transferência) | Sprint 4–5  | Pendente                                             |
+| **Sprint 7** | Mobile Portaria / Staff (Scanner & Offline-First SQLite) | Sprint 6    | Pendente                                             |
+| **Sprint 8** | Antifraude, Torre de Controle (LGTM), Caos, Escala & E2E | Sprint 5–7  | Pendente                                             |
 
 ---
 
@@ -137,12 +137,18 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ### Tarefas
 
-- [ ] Implementar módulo DDD `payments` (`Payment`, porta `IPaymentGateway`, migration `payments`) + `mock-gateway` simulando Pix (QR mock) e Cartão com callback assíncrono `POST /webhooks/payments` assinado com **HMAC**.
-- [ ] Rota REST `POST /webhooks/payments`: validar assinatura com `crypto.timingSafeEqual`, garantir idempotência (`SELECT payment FOR UPDATE`).
-- [ ] Emissão de `tickets` (migration `tickets`): `reserved_count` → `sold_count`, geração de `totp_secret` criptografado (AES-256-GCM), `transfer_version = 1`, `ticket.issued` no Outbox, fechamento definitivo `SOLD_OUT` do lote quando `sold_count >= capacity`.
-- [ ] Worker `q.notifications.email` enviando e-mails transacionais (confirmação, estorno) via **Mailpit**.
-- [ ] Implementar `CancelAndRefundOrderUseCase` (organizador): estorna pagamento, marca `tickets` como `CANCELLED`, decrementa contadores e devolve assento imediatamente ao estoque público.
-- [ ] Telas Web: checkout (Pix/Cartão + envio de `Idempotency-Key`), carteira digital do comprador e tela de gestão/cancelamento de pedidos no painel do organizador.
+- [x] Implementar módulo DDD `payments` (`Payment`, porta `IPaymentGateway`, migration `payments`) + `mock-gateway` simulando Pix (QR mock) e Cartão com callback assíncrono `POST /webhooks/payments` assinado com **HMAC**.
+- [x] Rota REST `POST /webhooks/payments`: validar assinatura com `crypto.timingSafeEqual`, garantir idempotência (`SELECT payment FOR UPDATE`).
+- [x] Emissão de `tickets` (migration `tickets`): `reserved_count` → `sold_count`, geração de `totp_secret` criptografado (AES-256-GCM), `transfer_version = 1`, `ticket.issued` no Outbox, fechamento definitivo `SOLD_OUT` do lote quando `sold_count >= capacity`.
+- [x] Worker `q.notifications.email` enviando e-mails transacionais (confirmação, estorno) via **Mailpit**.
+- [x] Implementar `CancelAndRefundOrderUseCase` (organizador): estorna pagamento, marca `tickets` como `CANCELLED`, decrementa contadores e devolve assento imediatamente ao estoque público.
+- [x] Telas Web: checkout (Pix/Cartão + envio de `Idempotency-Key`), carteira digital do comprador e tela de gestão/cancelamento de pedidos no painel do organizador.
+
+### Pendências (requerem ação local)
+
+- [ ] Subir infraestrutura Docker com `core` + `api` + `mock-gateway` (`pnpm docker:api:up`) e aplicar migrations (`pnpm db:migrate`).
+- [ ] Executar testes de integração reais da Sprint 4 (`pnpm --filter @eventos/api test:integration`) contra Postgres e Redis reais.
+- [ ] Validar fluxo ponta a ponta no navegador (reserva → checkout Pix/Cartão → webhook automático do `mock-gateway` → carteira `/wallet` → estorno no painel do organizador) e conferir e-mails no Mailpit (`http://localhost:8025`).
 
 ### Critérios de Aceite
 
