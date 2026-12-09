@@ -1,53 +1,86 @@
+import React from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { tokens } from '@eventos/design-tokens';
-import type { ReactElement } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 import { BaseButton } from '@/components/atoms/BaseButton';
-import { useLogoutMutation } from '@/hooks/queries/useAuthQueries';
-import { useSessionStore } from '@/stores/session';
+import { usePublishedEventsQuery } from '@/hooks/queries/useBuyerQueries';
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    padding: 24,
+    backgroundColor: tokens.colors.surfacePage,
+  },
+  content: {
+    padding: 16,
     gap: 12,
-    backgroundColor: tokens.colors.surfaceBackground,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   title: {
     fontSize: 22,
     fontWeight: '700',
     color: tokens.colors.textPrimary,
   },
-  meta: {
-    fontSize: 14,
+  card: {
+    backgroundColor: tokens.colors.surfaceCard,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: tokens.colors.borderSubtle,
+    padding: 16,
+    gap: 6,
+  },
+  cardTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: tokens.colors.textPrimary,
+  },
+  cardMeta: {
+    fontSize: 13,
+    color: tokens.colors.textSecondary,
+  },
+  emptyText: {
+    fontSize: 15,
     color: tokens.colors.textSecondary,
   },
 });
 
-export default function BuyerHomeScreen(): ReactElement {
-  const user = useSessionStore((state) => state.USER);
-  const logoutMutation = useLogoutMutation();
+export default function BuyerHomeScreen(): React.JSX.Element {
+  const router = useRouter();
+  const { data: events, isFetching, refetch } = usePublishedEventsQuery();
 
-  const userName: string = user?.name ?? 'Comprador';
-  const userCpf: string = user?.cpfMasked ?? '';
-  const userRole: string = user?.role ?? 'BUYER';
+  const handleOpenWallet = (): void => {
+    router.push('/(buyer)/wallet');
+  };
 
-  const handleLogout = (): void => {
-    logoutMutation.mutate();
+  const handleOpenEvent = (slug: string): void => {
+    router.push({ pathname: '/(buyer)/events/[slug]', params: { slug } });
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Área do Comprador</Text>
-      <Text style={styles.meta}>Titular: {userName}</Text>
-      <Text style={styles.meta}>CPF: {userCpf}</Text>
-      <Text style={styles.meta}>Perfil: {userRole}</Text>
-      <BaseButton
-        label="Sair"
-        variant="secondary"
-        isDisabled={logoutMutation.isPending}
-        onPress={handleLogout}
-      />
-    </View>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={isFetching} onRefresh={() => void refetch()} />}
+    >
+      <View style={styles.headerRow}>
+        <Text style={styles.title}>Eventos</Text>
+        <BaseButton label="Minha Carteira" variant="secondary" onPress={handleOpenWallet} />
+      </View>
+
+      {!events || events.length === 0 ? (
+        <Text style={styles.emptyText}>Nenhum evento publicado no momento.</Text>
+      ) : (
+        events.map((event) => (
+          <Pressable key={event.id} style={styles.card} onPress={() => handleOpenEvent(event.slug)}>
+            <Text style={styles.cardTitle}>{event.title}</Text>
+            <Text style={styles.cardMeta}>{event.venueName}</Text>
+            <Text style={styles.cardMeta}>{new Date(event.startsAt).toLocaleString('pt-BR')}</Text>
+          </Pressable>
+        ))
+      )}
+    </ScrollView>
   );
 }
