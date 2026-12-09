@@ -58,6 +58,7 @@ describe('assertRabbitMqTopology', () => {
           'x-dead-letter-routing-key': ROUTING_KEYS.NOTIFICATIONS_EMAIL_DLQ,
         },
       },
+      { name: QUEUES.METRICS_REALTIME, arguments: undefined },
     ]);
 
     expect(bindings).toEqual([
@@ -88,6 +89,31 @@ describe('assertRabbitMqTopology', () => {
       },
       {
         queue: QUEUES.NOTIFICATIONS_EMAIL,
+        source: EXCHANGES.EVENTS_TOPIC,
+        pattern: ROUTING_KEYS.ORDER_REFUNDED,
+      },
+      {
+        queue: QUEUES.METRICS_REALTIME,
+        source: EXCHANGES.EVENTS_TOPIC,
+        pattern: ROUTING_KEYS.RESERVATION_CREATED,
+      },
+      {
+        queue: QUEUES.METRICS_REALTIME,
+        source: EXCHANGES.EVENTS_TOPIC,
+        pattern: ROUTING_KEYS.RESERVATION_EXPIRED,
+      },
+      {
+        queue: QUEUES.METRICS_REALTIME,
+        source: EXCHANGES.EVENTS_TOPIC,
+        pattern: ROUTING_KEYS.RESERVATION_CANCELLED,
+      },
+      {
+        queue: QUEUES.METRICS_REALTIME,
+        source: EXCHANGES.EVENTS_TOPIC,
+        pattern: ROUTING_KEYS.TICKET_ISSUED,
+      },
+      {
+        queue: QUEUES.METRICS_REALTIME,
         source: EXCHANGES.EVENTS_TOPIC,
         pattern: ROUTING_KEYS.ORDER_REFUNDED,
       },

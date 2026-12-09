@@ -3,6 +3,7 @@ import type { IPaymentsTicketingPort } from '@/modules/payments/application/port
 import type { ISeatLockService } from '@/modules/ticketing/application/ports/ISeatLockService.js';
 import type { ITicketingCatalogPort } from '@/modules/ticketing/application/ports/ITicketingCatalogPort.js';
 import type { ITicketingIdentityPort } from '@/modules/ticketing/application/ports/ITicketingIdentityPort.js';
+import type { ITicketingWaitingRoomPort } from '@/modules/ticketing/application/ports/ITicketingWaitingRoomPort.js';
 import type { ITotpSecretProtector } from '@/modules/ticketing/application/ports/ITotpSecretProtector.js';
 import { CancelReservationUseCase } from '@/modules/ticketing/application/use-cases/CancelReservationUseCase.js';
 import { GetMyActiveReservationUseCase } from '@/modules/ticketing/application/use-cases/GetMyActiveReservationUseCase.js';
@@ -61,6 +62,7 @@ export interface ITicketingModuleDeps {
   cpfQuotaRepository: IEventCpfQuotaRepository;
   catalogPort: ITicketingCatalogPort;
   identityPort: ITicketingIdentityPort;
+  waitingRoomPort?: ITicketingWaitingRoomPort;
   seatLockService: ISeatLockService;
   totpSecretProtector: ITotpSecretProtector;
   outboxRepository: IOutboxRepository;
@@ -83,6 +85,7 @@ export function createTicketingModuleWithDeps(deps: ITicketingModuleDeps): ITick
     deps.outboxRepository,
     deps.unitOfWork,
     clock,
+    deps.waitingRoomPort,
   );
   const cancelReservation = new CancelReservationUseCase(
     deps.orderRepository,
@@ -222,6 +225,7 @@ export function createTicketingModuleWithDeps(deps: ITicketingModuleDeps): ITick
 export function createTicketingModule(params: {
   catalogPort: ITicketingCatalogPort;
   identityPort: ITicketingIdentityPort;
+  waitingRoomPort?: ITicketingWaitingRoomPort;
 }): ITicketingModule {
   const pool = createDbPool(env.DATABASE_URL);
   const db = createDb(pool);

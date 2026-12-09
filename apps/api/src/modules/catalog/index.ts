@@ -148,6 +148,9 @@ export interface ICatalogFacade extends ICatalogLoaderFacade {
     tx: ITransactionContext,
   ): Promise<void>;
   syncBatchWindows(now: Date): Promise<{ activatedCount: number; closedCount: number }>;
+  listPublishedEventsForQueue(): Promise<
+    Array<{ eventId: string; salesOpenAt: Date; maxConcurrentBuyers: number }>
+  >;
 }
 
 export interface ICatalogModule {
@@ -236,6 +239,18 @@ export function createCatalogModuleWithDeps(deps: ICatalogModuleDeps): ICatalogM
       return rows.map(toSeatOutput);
     },
     getPublicUrl: (key: string): string => deps.objectStorage.getPublicUrl(key),
+    listPublishedEventsForQueue: async () => {
+      const result = await deps.eventRepository.findPublicPaginated({
+        statuses: ['PUBLISHED'],
+        page: 1,
+        limit: 100,
+      });
+      return result.items.map((event) => ({
+        eventId: event.id,
+        salesOpenAt: event.salesOpenAt,
+        maxConcurrentBuyers: event.maxConcurrentBuyers,
+      }));
+    },
     findEventsByIds: async (eventIds: readonly string[]): Promise<IEventOutput[]> => {
       const rows = await deps.eventRepository.findByIds(eventIds);
       return rows.map((event) =>

@@ -1,8 +1,9 @@
 import { RefreshSessionDocument, type TypedDocumentNode } from '@eventos/graphql';
 import { ClientError, GraphQLClient, type Variables } from 'graphql-request';
+import { useWaitingRoomStore } from '@/stores/useWaitingRoomStore';
 
 const API_BASE_URL: string = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-const GRAPHQL_ENDPOINT = `${API_BASE_URL}/graphql`;
+export const GRAPHQL_ENDPOINT = `${API_BASE_URL}/graphql`;
 
 export const webGraphQLClient = new GraphQLClient(GRAPHQL_ENDPOINT, {
   credentials: 'include',
@@ -79,14 +80,20 @@ export async function executeGraphQL<TResult, TVariables extends Variables>(
   variables?: TVariables,
   options: IExecuteGraphQLOptions = {},
 ): Promise<TResult> {
+  const queuePassToken = useWaitingRoomStore.getState().QUEUE_PASS_TOKEN;
+  const mergedHeaders: Record<string, string> = {
+    ...(queuePassToken ? { 'x-queue-pass': queuePassToken } : {}),
+    ...options.headers,
+  };
+
   try {
-    return await sendWebRequest<TResult, TVariables>(document, variables, options.headers);
+    return await sendWebRequest<TResult, TVariables>(document, variables, mergedHeaders);
   } catch (error) {
     const isUnauthenticated = extractGraphQLErrorCode(error) === 'UNAUTHENTICATED';
     if (!options.skipRefresh && isUnauthenticated) {
       const hasRefreshed = await refreshCookieSession();
       if (hasRefreshed) {
-        return sendWebRequest<TResult, TVariables>(document, variables, options.headers);
+        return sendWebRequest<TResult, TVariables>(document, variables, mergedHeaders);
       }
     }
     throw error;

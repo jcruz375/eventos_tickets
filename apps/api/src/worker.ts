@@ -1,6 +1,8 @@
 import { createCatalogModule } from '@/modules/catalog/index.js';
 import { createIdentityModule } from '@/modules/identity/index.js';
+import { createMonitoringModule } from '@/modules/monitoring/index.js';
 import { createTicketingModule } from '@/modules/ticketing/index.js';
+import { createWaitingRoomModule } from '@/modules/waiting-room/index.js';
 import { env, isAutoMigrate } from '@/shared/config/env.js';
 import { SystemClock } from '@/shared/infrastructure/clock/SystemClock.js';
 import { runMigrations } from '@/shared/infrastructure/database/migrate.js';
@@ -10,6 +12,8 @@ import { RabbitMqMessageBroker } from '@/shared/infrastructure/messaging/RabbitM
 import { BatchWindowSchedulerWorker } from '@/workers/BatchWindowSchedulerWorker.js';
 import { EmailNotificationConsumer } from '@/workers/EmailNotificationConsumer.js';
 import { OutboxRelayWorker } from '@/workers/OutboxRelayWorker.js';
+import { QueueAdmissionWorker } from '@/workers/QueueAdmissionWorker.js';
+import { RealtimeMetricsConsumer } from '@/workers/RealtimeMetricsConsumer.js';
 import { ReservationExpireConsumer } from '@/workers/ReservationExpireConsumer.js';
 import { ReservationSweeperWorker } from '@/workers/ReservationSweeperWorker.js';
 
@@ -25,6 +29,8 @@ async function bootstrapWorker(): Promise<void> {
     catalogPort: catalogModule.facade,
     identityPort: identityModule.facade,
   });
+  const waitingRoomModule = createWaitingRoomModule();
+  const monitoringModule = createMonitoringModule();
 
   const messageBroker = new RabbitMqMessageBroker(env.RABBITMQ_URL);
   await messageBroker.connect();
@@ -64,12 +70,37 @@ async function bootstrapWorker(): Promise<void> {
     from: env.SMTP_FROM,
   });
   const emailConsumer = new EmailNotificationConsumer(messageBroker, emailSender, workerLogger);
+  const realtimeMetricsConsumer = new RealtimeMetricsConsumer(
+    messageBroker,
+    monitoringModule.liveMetricsStore,
+    waitingRoomModule.pubSub,
+    workerLogger,
+    async (eventId, buyerId) => {
+      await Promise.all([
+        waitingRoomModule.waitingRoomStore.removeActiveBuyer(eventId, buyerId),
+        waitingRoomModule.waitingRoomStore.revokeQueuePass(eventId, buyerId),
+      ]);
+    },
+  );
+  const queueAdmission = new QueueAdmissionWorker(
+    waitingRoomModule.waitingRoomStore,
+    () => catalogModule.facade.listPublishedEventsForQueue(),
+    {
+      publishQueueUpdate: async (eventId, userId, payload) => {
+        await waitingRoomModule.pubSub.publish(`queue:status:${eventId}:${userId}`, payload);
+      },
+    },
+    workerLogger,
+    clock,
+  );
 
   await expireConsumer.register();
   await emailConsumer.register();
+  await realtimeMetricsConsumer.register();
   outboxRelay.start();
   sweeper.start();
   batchScheduler.start();
+  queueAdmission.start();
 
   logger.info(
     'eventos-worker running (outbox-relay, expire-consumer, email-consumer, sweeper, batch-scheduler)',
@@ -84,9 +115,12 @@ async function bootstrapWorker(): Promise<void> {
     outboxRelay.stop();
     sweeper.stop();
     batchScheduler.stop();
+    queueAdmission.stop();
 
     Promise.all([
       messageBroker.close(),
+      monitoringModule.dispose(),
+      waitingRoomModule.dispose(),
       ticketingModule.dispose(),
       catalogModule.dispose(),
       identityModule.dispose(),

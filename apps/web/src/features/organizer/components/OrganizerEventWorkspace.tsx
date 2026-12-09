@@ -18,6 +18,7 @@ import {
   EVENT_STATUS_VARIANTS,
 } from '@/components/organisms/EventCard/constants';
 import { VenueSectorMap, type IVenueSectorItem } from '@/components/organisms/VenueSectorMap';
+import { OrganizerLiveDashboard } from '@/components/organisms/OrganizerLiveDashboard';
 import {
   useCreateSectorMutation,
   useCreateTicketBatchMutation,
@@ -28,6 +29,10 @@ import {
   usePublishEventMutation,
   useUpdateEventMutation,
 } from '@/hooks/queries/useCatalogQueries';
+import {
+  useOrganizerLiveMetricsSubscription,
+  usePublishQueueAnnouncementMutation,
+} from '@/hooks/queries/useWaitingRoomQueries';
 import { extractGraphQLErrorMessage } from '@/lib/graphql/client';
 import { createBem } from '@/utils/bem';
 import { formatCurrencyCents } from '@/utils/format';
@@ -55,6 +60,8 @@ export function OrganizerEventWorkspace({ eventId }: IOrganizerEventWorkspacePro
   const deleteBatchMutation = useDeleteTicketBatchMutation();
 
   const [activeTab, setActiveTab] = useState<string>('details');
+  const liveMetrics = useOrganizerLiveMetricsSubscription(eventId, activeTab === 'live');
+  const publishAnnouncementMutation = usePublishQueueAnnouncementMutation();
   const [isSectorDialogOpen, setIsSectorDialogOpen] = useState<boolean>(false);
   const [batchDialogSectorId, setBatchDialogSectorId] = useState<string | null>(null);
   const [selectedSeatedSectorId, setSelectedSeatedSectorId] = useState<string | null>(null);
@@ -294,6 +301,20 @@ export function OrganizerEventWorkspace({ eventId }: IOrganizerEventWorkspacePro
       value: 'orders',
       label: 'Pedidos & Estornos',
       content: <OrganizerOrdersPanel eventId={event.id} />,
+    },
+    {
+      value: 'live',
+      label: 'Ao Vivo',
+      content: (
+        <OrganizerLiveDashboard
+          eventTitle={event.title}
+          metrics={liveMetrics}
+          isPublishing={publishAnnouncementMutation.isPending}
+          onPublishAnnouncement={async (message) => {
+            await publishAnnouncementMutation.mutateAsync({ eventId: event.id, message });
+          }}
+        />
+      ),
     },
   ];
 

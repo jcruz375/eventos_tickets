@@ -8,6 +8,7 @@ export const QUEUES = {
   RESERVATIONS_WAIT_10M: 'q.reservations.wait_10m',
   RESERVATIONS_EXPIRE: 'q.reservations.expire',
   NOTIFICATIONS_EMAIL: 'q.notifications.email',
+  METRICS_REALTIME: 'q.metrics.realtime',
   DEAD_LETTER: 'q.dead_letter',
 } as const;
 
@@ -98,6 +99,33 @@ export async function assertRabbitMqTopology(
   );
   await channel.bindQueue(
     QUEUES.NOTIFICATIONS_EMAIL,
+    EXCHANGES.EVENTS_TOPIC,
+    ROUTING_KEYS.ORDER_REFUNDED,
+  );
+
+  await channel.assertQueue(QUEUES.METRICS_REALTIME, { durable: true });
+  await channel.bindQueue(
+    QUEUES.METRICS_REALTIME,
+    EXCHANGES.EVENTS_TOPIC,
+    ROUTING_KEYS.RESERVATION_CREATED,
+  );
+  await channel.bindQueue(
+    QUEUES.METRICS_REALTIME,
+    EXCHANGES.EVENTS_TOPIC,
+    ROUTING_KEYS.RESERVATION_EXPIRED,
+  );
+  await channel.bindQueue(
+    QUEUES.METRICS_REALTIME,
+    EXCHANGES.EVENTS_TOPIC,
+    ROUTING_KEYS.RESERVATION_CANCELLED,
+  );
+  await channel.bindQueue(
+    QUEUES.METRICS_REALTIME,
+    EXCHANGES.EVENTS_TOPIC,
+    ROUTING_KEYS.TICKET_ISSUED,
+  );
+  await channel.bindQueue(
+    QUEUES.METRICS_REALTIME,
     EXCHANGES.EVENTS_TOPIC,
     ROUTING_KEYS.ORDER_REFUNDED,
   );

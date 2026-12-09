@@ -31,6 +31,7 @@ export interface IAccessTokenVerifier {
 export interface IGraphQLContext {
   requestId: string;
   idempotencyKey: string | null;
+  queuePassToken: string | null;
   clientIp: string;
   user: IAuthenticatedUser | null;
   refreshTokenFromCookie: string | null;
@@ -83,6 +84,10 @@ export function createGraphQLContext(params: ICreateContextParams): IGraphQLCont
   return {
     requestId: request.headers.get('x-request-id') ?? randomUUID(),
     idempotencyKey: rawIdempotencyKey && rawIdempotencyKey.length > 0 ? rawIdempotencyKey : null,
+    queuePassToken:
+      request.headers.get('x-queue-pass')?.trim() ??
+      request.headers.get('queue-pass')?.trim() ??
+      null,
     clientIp,
     user,
     refreshTokenFromCookie: cookies[REFRESH_COOKIE_NAME] ?? null,

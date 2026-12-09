@@ -13,6 +13,7 @@ import type {
   ITicketingCatalogPort,
 } from '@/modules/ticketing/application/ports/ITicketingCatalogPort.js';
 import type { ITicketingIdentityPort } from '@/modules/ticketing/application/ports/ITicketingIdentityPort.js';
+import type { ITicketingWaitingRoomPort } from '@/modules/ticketing/application/ports/ITicketingWaitingRoomPort.js';
 import { MAX_ITEMS_PER_RESERVATION } from '@/modules/ticketing/domain/constants.js';
 import { Order } from '@/modules/ticketing/domain/entities/Order.js';
 import { computeUnitPriceCents, OrderItem } from '@/modules/ticketing/domain/entities/OrderItem.js';
@@ -50,6 +51,7 @@ export class ReserveSeatsUseCase {
     private readonly outboxRepository: IOutboxRepository,
     private readonly unitOfWork: IUnitOfWork,
     private readonly clock: IClock = new SystemClock(),
+    private readonly waitingRoomPort?: ITicketingWaitingRoomPort,
   ) {}
 
   public async execute(input: IReserveSeatsInput): Promise<IOrderOutput> {
@@ -72,6 +74,17 @@ export class ReserveSeatsUseCase {
     const buyer = await this.identityPort.findUserIdentityById(input.buyerId);
     if (!buyer) {
       throw new UnauthenticatedError();
+    }
+
+    if (this.waitingRoomPort) {
+      const isQueueActive = await this.waitingRoomPort.isQueueModeActive(input.eventId);
+      if (isQueueActive) {
+        await this.waitingRoomPort.validateQueuePass({
+          eventId: input.eventId,
+          userId: input.buyerId,
+          queuePassToken: input.queuePassToken ?? null,
+        });
+      }
     }
 
     const event = await this.catalogPort.findEventReservationPolicy(input.eventId);

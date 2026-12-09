@@ -5,6 +5,7 @@ import { createCatalogModule, type ICatalogModule } from '@/modules/catalog/inde
 import { createIdentityModule, type IIdentityModule } from '@/modules/identity/index.js';
 import { createPaymentsModule, type IPaymentsModule } from '@/modules/payments/index.js';
 import { createTicketingModule, type ITicketingModule } from '@/modules/ticketing/index.js';
+import { createWaitingRoomModule, type IWaitingRoomModule } from '@/modules/waiting-room/index.js';
 import { env } from '@/shared/config/env.js';
 import {
   createGraphQLContext,
@@ -27,6 +28,7 @@ export interface ICreateAppOptions {
   catalogModule?: ICatalogModule;
   ticketingModule?: ITicketingModule;
   paymentsModule?: IPaymentsModule;
+  waitingRoomModule?: IWaitingRoomModule;
   disableIntrospection?: boolean;
   maxQueryDepth?: number;
   maxQueryAliases?: number;
@@ -37,11 +39,13 @@ export function createApp(options: ICreateAppOptions = {}): Express {
   const app = express();
   const identityModule = options.identityModule ?? createIdentityModule();
   const catalogModule = options.catalogModule ?? createCatalogModule(identityModule.facade);
+  const waitingRoomModule = options.waitingRoomModule ?? createWaitingRoomModule();
   const ticketingModule =
     options.ticketingModule ??
     createTicketingModule({
       catalogPort: catalogModule.facade,
       identityPort: identityModule.facade,
+      waitingRoomPort: waitingRoomModule.facade,
     });
   const paymentsModule =
     options.paymentsModule ??
@@ -85,6 +89,7 @@ export function createApp(options: ICreateAppOptions = {}): Express {
         catalogModule.resolvers,
         ticketingModule.resolvers,
         paymentsModule.resolvers,
+        waitingRoomModule.resolvers,
       ],
     }),
     graphqlEndpoint: '/graphql',
