@@ -53,7 +53,7 @@ export interface IMobilePaymentResult {
   orderId: string;
   method: 'PIX' | 'CARD';
   status: string;
-  pixQrCode: string | null;
+  pixCopyPaste: string | null;
 }
 
 const PUBLISHED_EVENTS_QUERY = gql`
@@ -158,7 +158,7 @@ const CREATE_PAYMENT_MUTATION = gql`
       orderId
       method
       status
-      pixQrCode
+      pixCopyPaste
     }
   }
 `;

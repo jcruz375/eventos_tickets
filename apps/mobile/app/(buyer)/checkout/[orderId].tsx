@@ -86,8 +86,10 @@ export default function BuyerCheckoutScreen(): React.JSX.Element {
       {paymentMutation.data ? (
         <View style={styles.box}>
           <BaseAlert variant="success" message={`Pagamento ${paymentMutation.data.status}`} />
-          {paymentMutation.data.pixQrCode ? (
-            <Text style={styles.codeText}>Pix Copia e Cola: {paymentMutation.data.pixQrCode}</Text>
+          {paymentMutation.data.pixCopyPaste ? (
+            <Text style={styles.codeText}>
+              Pix Copia e Cola: {paymentMutation.data.pixCopyPaste}
+            </Text>
           ) : null}
           <BaseButton label="Ver meus ingressos" onPress={handleGoWallet} />
         </View>
