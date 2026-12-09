@@ -130,3 +130,48 @@ export function useCancelAndRefundOrderMutation(
     },
   });
 }
+
+export interface ITransferTicketInput {
+  ticketId: string;
+  recipientEmail?: string;
+  recipientCpf?: string;
+}
+
+export interface ITransferTicketResult {
+  transferTicket: {
+    id: string;
+    ownerId: string;
+    ownerName: string;
+    transferVersion: number;
+    status: string;
+  };
+}
+
+const TRANSFER_TICKET_MUTATION = `
+  mutation TransferTicket($input: TransferTicketInput!) {
+    transferTicket(input: $input) {
+      id
+      ownerId
+      ownerName
+      transferVersion
+      status
+    }
+  }
+`;
+
+export function useTransferTicketMutation(): UseMutationResult<
+  ITransferTicketResult,
+  Error,
+  ITransferTicketInput
+> {
+  const queryClient = useQueryClient();
+  return useMutation<ITransferTicketResult, Error, ITransferTicketInput>({
+    mutationFn: (input) =>
+      executeGraphQL(TRANSFER_TICKET_MUTATION as unknown as Parameters<typeof executeGraphQL>[0], {
+        input,
+      }) as Promise<ITransferTicketResult>,
+    onSuccess: async (): Promise<void> => {
+      await queryClient.invalidateQueries({ queryKey: CHECKOUT_QUERY_KEYS.MY_TICKETS() });
+    },
+  });
+}
