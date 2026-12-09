@@ -98,9 +98,18 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
   const queuePosition = useWaitingRoomStore((s) => s.POSITION);
   const totalInQueue = useWaitingRoomStore((s) => s.TOTAL_IN_QUEUE);
   const etaSeconds = useWaitingRoomStore((s) => s.ETA_SECONDS);
+  const queuePassToken = useWaitingRoomStore((s) => s.QUEUE_PASS_TOKEN);
   const queueAnnouncements = useWaitingRoomStore((s) => s.ANNOUNCEMENTS);
+  const connectionStatus = useWaitingRoomStore((s) => s.CONNECTION_STATUS);
+  const hydrateEventQueue = useWaitingRoomStore((s) => s.HYDRATE_EVENT_QUEUE);
   const joinWaitingRoomMutation = useJoinWaitingRoomMutation();
   useQueueStatusSubscription(eventId, isAuthenticated && Boolean(eventId));
+
+  useEffect(() => {
+    if (eventId) {
+      hydrateEventQueue(eventId);
+    }
+  }, [eventId, hydrateEventQueue]);
 
   const handleJoinQueue = (): void => {
     if (!isAuthenticated) {
@@ -358,6 +367,29 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
     <div className={coverClassName}>Sem capa</div>
   );
 
+  const isQueueAdmitted = queuePhase === 'ADMITTED' || Boolean(queuePassToken);
+
+  if (!isQueueAdmitted) {
+    return (
+      <section className={rootClassName}>
+        <WaitingRoomPanel
+          eventTitle={event.title}
+          venueName={event.venueName}
+          salesOpenAtLabel={formatDateTimePtBr(event.salesOpenAt)}
+          phase={queuePhase}
+          position={queuePosition}
+          totalInQueue={totalInQueue}
+          etaSeconds={etaSeconds}
+          announcements={queueAnnouncements}
+          connectionStatus={connectionStatus}
+          isAuthenticated={isAuthenticated}
+          onJoinQueue={handleJoinQueue}
+          isJoining={joinWaitingRoomMutation.isPending}
+        />
+      </section>
+    );
+  }
+
   return (
     <section className={rootClassName}>
       <div className={heroClassName}>
@@ -387,17 +419,6 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
           </div>
         </div>
       </div>
-
-      <WaitingRoomPanel
-        eventTitle={event.title}
-        phase={queuePhase}
-        position={queuePosition}
-        totalInQueue={totalInQueue}
-        etaSeconds={etaSeconds}
-        announcements={queueAnnouncements}
-        onJoinQueue={handleJoinQueue}
-        isJoining={joinWaitingRoomMutation.isPending}
-      />
 
       <BaseTabs value={activeTab} items={tabItems} onValueChange={setActiveTab} />
     </section>

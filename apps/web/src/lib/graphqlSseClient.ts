@@ -1,17 +1,37 @@
+export type TSseConnectionStatus = 'CONNECTING' | 'CONNECTED' | 'RECONNECTING';
+
 export interface ISseSubscriptionOptions<TData> {
   query: string;
   variables?: Record<string, unknown>;
   onData: (data: TData) => void;
   onError?: (error: Error) => void;
+  onStatusChange?: (status: TSseConnectionStatus) => void;
 }
+
+const RECONNECT_DELAY_MS = 2000;
 
 export function subscribeGraphQLSse<TData>(
   endpoint: string,
   options: ISseSubscriptionOptions<TData>,
 ): () => void {
   const controller = new AbortController();
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const scheduleReconnect = (): void => {
+    if (controller.signal.aborted) {
+      return;
+    }
+    options.onStatusChange?.('RECONNECTING');
+    reconnectTimer = setTimeout(() => {
+      void run();
+    }, RECONNECT_DELAY_MS);
+  };
 
   const run = async (): Promise<void> => {
+    if (controller.signal.aborted) {
+      return;
+    }
+    options.onStatusChange?.('CONNECTING');
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -30,6 +50,8 @@ export function subscribeGraphQLSse<TData>(
       if (!response.ok || !response.body) {
         throw new Error(`SSE connection failed with status ${response.status}`);
       }
+
+      options.onStatusChange?.('CONNECTED');
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -63,11 +85,16 @@ export function subscribeGraphQLSse<TData>(
           }
         }
       }
+
+      if (!controller.signal.aborted) {
+        scheduleReconnect();
+      }
     } catch (error: unknown) {
       if (controller.signal.aborted) {
         return;
       }
       options.onError?.(error instanceof Error ? error : new Error('SSE stream error'));
+      scheduleReconnect();
     }
   };
 
@@ -75,5 +102,8 @@ export function subscribeGraphQLSse<TData>(
 
   return () => {
     controller.abort();
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+    }
   };
 }

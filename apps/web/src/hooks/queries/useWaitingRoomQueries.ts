@@ -116,6 +116,9 @@ export function useQueueStatusSubscription(eventId: string | undefined, enabled:
         onData: (data) => {
           useWaitingRoomStore.getState().SET_QUEUE_STATUS(data.queueStatus);
         },
+        onStatusChange: (status) => {
+          useWaitingRoomStore.getState().SET_CONNECTION_STATUS(status);
+        },
       },
     );
 
