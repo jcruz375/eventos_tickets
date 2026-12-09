@@ -1,0 +1,81 @@
+fragment PaymentFields on Payment {
+  id
+  orderId
+  method
+  status
+  amountCents
+  externalId
+  failureReason
+  pixCopyPaste
+  pixQrPayload
+  cardLast4
+  cardBrand
+  createdAt
+  updatedAt
+}
+
+fragment TicketFields on Ticket {
+  id
+  orderItemId
+  eventId
+  sectorId
+  seatId
+  ownerId
+  ownerName
+  pricingTier
+  status
+  transferVersion
+  checkedInAt
+  checkedInGate
+  createdAt
+  eventTitle
+  eventVenueName
+  eventStartsAt
+  sectorName
+  seatCode
+}
+
+query OrderPayment($orderId: UUID!) {
+  orderPayment(orderId: $orderId) {
+    ...PaymentFields
+  }
+}
+
+query MyOrders {
+  myOrders {
+    ...OrderFields
+    payment {
+      ...PaymentFields
+    }
+  }
+}
+
+query MyTickets {
+  myTickets {
+    ...TicketFields
+  }
+}
+
+query EventOrders($eventId: UUID!) {
+  eventOrders(eventId: $eventId) {
+    id
+    eventId
+    buyerId
+    buyerName
+    buyerCpfMasked
+    status
+    fraudStatus
+    totalCents
+    expiresAt
+    remainingSeconds
+    paidAt
+    cancelledAt
+    createdAt
+    items {
+      ...OrderItemFields
+    }
+    payment {
+      ...PaymentFields
+    }
+  }
+}

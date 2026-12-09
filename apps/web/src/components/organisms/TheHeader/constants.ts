@@ -8,6 +8,7 @@ export const HEADER_ROLE_LABELS: Record<THeaderUserRole, string> = {
 
 export const HEADER_ROUTES = {
   HOME: '/',
+  WALLET: '/wallet',
   ORGANIZER: '/organizer',
   LOGIN: '/login',
   REGISTER: '/register',
@@ -16,6 +17,7 @@ export const HEADER_ROUTES = {
 export const HEADER_LABELS = {
   BRAND: 'Eventos',
   HOME: 'Eventos',
+  WALLET: 'Meus Ingressos',
   ORGANIZER: 'Painel do Organizador',
   LOGIN: 'Entrar',
   REGISTER: 'Cadastrar',

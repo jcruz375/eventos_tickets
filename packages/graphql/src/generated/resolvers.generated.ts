@@ -35,6 +35,11 @@ export type AuthUser = {
   role: UserRole;
 };
 
+export type CancelAndRefundOrderInput = {
+  orderId: Scalars['UUID']['input'];
+  reason?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type CreateEventInput = {
   coverImageKey?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -185,6 +190,7 @@ export type MapRectInput = {
 export type Mutation = {
   __typename?: 'Mutation';
   _empty?: Maybe<Scalars['Boolean']['output']>;
+  cancelAndRefundOrder: Order;
   cancelReservation: Order;
   createEvent: Event;
   createSector: Sector;
@@ -198,9 +204,15 @@ export type Mutation = {
   refreshSession: AuthPayload;
   register: AuthPayload;
   reserveTickets: Order;
+  startCheckout: Payment;
   updateEvent: Event;
   updateSector: Sector;
   updateTicketBatch: TicketBatch;
+};
+
+
+export type MutationCancelAndRefundOrderArgs = {
+  input: CancelAndRefundOrderInput;
 };
 
 
@@ -270,6 +282,11 @@ export type MutationReserveTicketsArgs = {
 };
 
 
+export type MutationStartCheckoutArgs = {
+  input: StartCheckoutInput;
+};
+
+
 export type MutationUpdateEventArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateEventInput;
@@ -298,6 +315,7 @@ export type Order = {
   id: Scalars['UUID']['output'];
   items: Array<OrderItem>;
   paidAt?: Maybe<Scalars['DateTime']['output']>;
+  payment?: Maybe<Payment>;
   remainingSeconds: Scalars['Int']['output'];
   status: OrderStatus;
   totalCents: Scalars['Int']['output'];
@@ -330,6 +348,54 @@ export enum OrderStatus {
   Reserved = 'RESERVED'
 }
 
+export type OrganizerOrder = {
+  __typename?: 'OrganizerOrder';
+  buyerCpfMasked: Scalars['String']['output'];
+  buyerId: Scalars['UUID']['output'];
+  buyerName: Scalars['String']['output'];
+  cancelledAt?: Maybe<Scalars['DateTime']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  eventId: Scalars['UUID']['output'];
+  expiresAt: Scalars['DateTime']['output'];
+  fraudStatus: FraudStatus;
+  id: Scalars['UUID']['output'];
+  items: Array<OrderItem>;
+  paidAt?: Maybe<Scalars['DateTime']['output']>;
+  payment?: Maybe<Payment>;
+  remainingSeconds: Scalars['Int']['output'];
+  status: OrderStatus;
+  totalCents: Scalars['Int']['output'];
+};
+
+export type Payment = {
+  __typename?: 'Payment';
+  amountCents: Scalars['Int']['output'];
+  cardBrand?: Maybe<Scalars['String']['output']>;
+  cardLast4?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  externalId?: Maybe<Scalars['String']['output']>;
+  failureReason?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  method: PaymentMethod;
+  orderId: Scalars['UUID']['output'];
+  pixCopyPaste?: Maybe<Scalars['String']['output']>;
+  pixQrPayload?: Maybe<Scalars['String']['output']>;
+  status: PaymentStatus;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export enum PaymentMethod {
+  Card = 'CARD',
+  Pix = 'PIX'
+}
+
+export enum PaymentStatus {
+  Approved = 'APPROVED',
+  Failed = 'FAILED',
+  Pending = 'PENDING',
+  Refunded = 'REFUNDED'
+}
+
 export enum PricingTier {
   Full = 'FULL',
   Half = 'HALF'
@@ -339,12 +405,16 @@ export type Query = {
   __typename?: 'Query';
   event?: Maybe<Event>;
   eventById?: Maybe<Event>;
+  eventOrders: Array<OrganizerOrder>;
   events: EventConnection;
   health: HealthStatus;
   me: AuthUser;
   myActiveReservation?: Maybe<Order>;
   myEvents: EventConnection;
+  myOrders: Array<Order>;
+  myTickets: Array<Ticket>;
   order?: Maybe<Order>;
+  orderPayment?: Maybe<Payment>;
 };
 
 
@@ -355,6 +425,11 @@ export type QueryEventArgs = {
 
 export type QueryEventByIdArgs = {
   id: Scalars['UUID']['input'];
+};
+
+
+export type QueryEventOrdersArgs = {
+  eventId: Scalars['UUID']['input'];
 };
 
 
@@ -378,6 +453,11 @@ export type QueryMyEventsArgs = {
 
 export type QueryOrderArgs = {
   id: Scalars['UUID']['input'];
+};
+
+
+export type QueryOrderPaymentArgs = {
+  orderId: Scalars['UUID']['input'];
 };
 
 export type RefreshSessionInput = {
@@ -461,6 +541,15 @@ export enum SectorKind {
   Seated = 'SEATED'
 }
 
+export type StartCheckoutInput = {
+  cardBrand?: InputMaybe<Scalars['String']['input']>;
+  cardHolderName?: InputMaybe<Scalars['String']['input']>;
+  cardLast4?: InputMaybe<Scalars['String']['input']>;
+  method: PaymentMethod;
+  orderId: Scalars['UUID']['input'];
+  simulateFailure?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 export type Subscription = {
   __typename?: 'Subscription';
   _empty?: Maybe<Scalars['Boolean']['output']>;
@@ -494,6 +583,28 @@ export enum SvgShapeKind {
   Rect = 'RECT'
 }
 
+export type Ticket = {
+  __typename?: 'Ticket';
+  checkedInAt?: Maybe<Scalars['DateTime']['output']>;
+  checkedInGate?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  eventId: Scalars['UUID']['output'];
+  eventStartsAt: Scalars['DateTime']['output'];
+  eventTitle: Scalars['String']['output'];
+  eventVenueName: Scalars['String']['output'];
+  id: Scalars['UUID']['output'];
+  orderItemId: Scalars['UUID']['output'];
+  ownerId: Scalars['UUID']['output'];
+  ownerName: Scalars['String']['output'];
+  pricingTier: PricingTier;
+  seatCode?: Maybe<Scalars['String']['output']>;
+  seatId?: Maybe<Scalars['UUID']['output']>;
+  sectorId: Scalars['UUID']['output'];
+  sectorName: Scalars['String']['output'];
+  status: TicketStatus;
+  transferVersion: Scalars['Int']['output'];
+};
+
 export type TicketBatch = {
   __typename?: 'TicketBatch';
   capacity: Scalars['Int']['output'];
@@ -514,6 +625,13 @@ export enum TicketBatchStatus {
   Closed = 'CLOSED',
   Scheduled = 'SCHEDULED',
   SoldOut = 'SOLD_OUT'
+}
+
+export enum TicketStatus {
+  Active = 'ACTIVE',
+  Cancelled = 'CANCELLED',
+  CheckedIn = 'CHECKED_IN',
+  ConflictFlagged = 'CONFLICT_FLAGGED'
 }
 
 export type UpdateEventInput = {
@@ -627,6 +745,7 @@ export type ResolversTypes = {
   AuthPayload: ResolverTypeWrapper<AuthPayload>;
   AuthUser: ResolverTypeWrapper<AuthUser>;
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
+  CancelAndRefundOrderInput: CancelAndRefundOrderInput;
   CreateEventInput: CreateEventInput;
   CreateSectorInput: CreateSectorInput;
   CreateTicketBatchInput: CreateTicketBatchInput;
@@ -652,6 +771,10 @@ export type ResolversTypes = {
   OrderItem: ResolverTypeWrapper<OrderItem>;
   OrderItemStatus: OrderItemStatus;
   OrderStatus: OrderStatus;
+  OrganizerOrder: ResolverTypeWrapper<OrganizerOrder>;
+  Payment: ResolverTypeWrapper<Payment>;
+  PaymentMethod: PaymentMethod;
+  PaymentStatus: PaymentStatus;
   PricingTier: PricingTier;
   Query: ResolverTypeWrapper<{}>;
   RefreshSessionInput: RefreshSessionInput;
@@ -664,13 +787,16 @@ export type ResolversTypes = {
   SectorAvailabilityStatus: SectorAvailabilityStatus;
   SectorAvailabilitySummary: ResolverTypeWrapper<SectorAvailabilitySummary>;
   SectorKind: SectorKind;
+  StartCheckoutInput: StartCheckoutInput;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   Subscription: ResolverTypeWrapper<{}>;
   SvgShape: ResolverTypeWrapper<SvgShape>;
   SvgShapeInput: SvgShapeInput;
   SvgShapeKind: SvgShapeKind;
+  Ticket: ResolverTypeWrapper<Ticket>;
   TicketBatch: ResolverTypeWrapper<TicketBatch>;
   TicketBatchStatus: TicketBatchStatus;
+  TicketStatus: TicketStatus;
   UUID: ResolverTypeWrapper<Scalars['UUID']['output']>;
   UpdateEventInput: UpdateEventInput;
   UpdateSectorInput: UpdateSectorInput;
@@ -683,6 +809,7 @@ export type ResolversParentTypes = {
   AuthPayload: AuthPayload;
   AuthUser: AuthUser;
   Boolean: Scalars['Boolean']['output'];
+  CancelAndRefundOrderInput: CancelAndRefundOrderInput;
   CreateEventInput: CreateEventInput;
   CreateSectorInput: CreateSectorInput;
   CreateTicketBatchInput: CreateTicketBatchInput;
@@ -704,6 +831,8 @@ export type ResolversParentTypes = {
   Mutation: {};
   Order: Order;
   OrderItem: OrderItem;
+  OrganizerOrder: OrganizerOrder;
+  Payment: Payment;
   Query: {};
   RefreshSessionInput: RefreshSessionInput;
   RegisterInput: RegisterInput;
@@ -712,10 +841,12 @@ export type ResolversParentTypes = {
   Seat: Seat;
   Sector: Sector;
   SectorAvailabilitySummary: SectorAvailabilitySummary;
+  StartCheckoutInput: StartCheckoutInput;
   String: Scalars['String']['output'];
   Subscription: {};
   SvgShape: SvgShape;
   SvgShapeInput: SvgShapeInput;
+  Ticket: Ticket;
   TicketBatch: TicketBatch;
   UUID: Scalars['UUID']['output'];
   UpdateEventInput: UpdateEventInput;
@@ -809,6 +940,7 @@ export type MapRectResolvers<ContextType = any, ParentType extends ResolversPare
 
 export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
   _empty?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+  cancelAndRefundOrder?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationCancelAndRefundOrderArgs, 'input'>>;
   cancelReservation?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationCancelReservationArgs, 'orderId'>>;
   createEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationCreateEventArgs, 'input'>>;
   createSector?: Resolver<ResolversTypes['Sector'], ParentType, ContextType, RequireFields<MutationCreateSectorArgs, 'input'>>;
@@ -822,6 +954,7 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
   refreshSession?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, Partial<MutationRefreshSessionArgs>>;
   register?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterArgs, 'input'>>;
   reserveTickets?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationReserveTicketsArgs, 'input'>>;
+  startCheckout?: Resolver<ResolversTypes['Payment'], ParentType, ContextType, RequireFields<MutationStartCheckoutArgs, 'input'>>;
   updateEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationUpdateEventArgs, 'id' | 'input'>>;
   updateSector?: Resolver<ResolversTypes['Sector'], ParentType, ContextType, RequireFields<MutationUpdateSectorArgs, 'id' | 'input'>>;
   updateTicketBatch?: Resolver<ResolversTypes['TicketBatch'], ParentType, ContextType, RequireFields<MutationUpdateTicketBatchArgs, 'id' | 'input'>>;
@@ -837,6 +970,7 @@ export type OrderResolvers<ContextType = any, ParentType extends ResolversParent
   id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
   items?: Resolver<Array<ResolversTypes['OrderItem']>, ParentType, ContextType>;
   paidAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  payment?: Resolver<Maybe<ResolversTypes['Payment']>, ParentType, ContextType>;
   remainingSeconds?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['OrderStatus'], ParentType, ContextType>;
   totalCents?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
@@ -855,15 +989,55 @@ export type OrderItemResolvers<ContextType = any, ParentType extends ResolversPa
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
+export type OrganizerOrderResolvers<ContextType = any, ParentType extends ResolversParentTypes['OrganizerOrder'] = ResolversParentTypes['OrganizerOrder']> = {
+  buyerCpfMasked?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  buyerId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  buyerName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  cancelledAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  expiresAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  fraudStatus?: Resolver<ResolversTypes['FraudStatus'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  items?: Resolver<Array<ResolversTypes['OrderItem']>, ParentType, ContextType>;
+  paidAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  payment?: Resolver<Maybe<ResolversTypes['Payment']>, ParentType, ContextType>;
+  remainingSeconds?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['OrderStatus'], ParentType, ContextType>;
+  totalCents?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type PaymentResolvers<ContextType = any, ParentType extends ResolversParentTypes['Payment'] = ResolversParentTypes['Payment']> = {
+  amountCents?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  cardBrand?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  cardLast4?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  externalId?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  failureReason?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  method?: Resolver<ResolversTypes['PaymentMethod'], ParentType, ContextType>;
+  orderId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  pixCopyPaste?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  pixQrPayload?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['PaymentStatus'], ParentType, ContextType>;
+  updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
 export type QueryResolvers<ContextType = any, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = {
   event?: Resolver<Maybe<ResolversTypes['Event']>, ParentType, ContextType, RequireFields<QueryEventArgs, 'slug'>>;
   eventById?: Resolver<Maybe<ResolversTypes['Event']>, ParentType, ContextType, RequireFields<QueryEventByIdArgs, 'id'>>;
+  eventOrders?: Resolver<Array<ResolversTypes['OrganizerOrder']>, ParentType, ContextType, RequireFields<QueryEventOrdersArgs, 'eventId'>>;
   events?: Resolver<ResolversTypes['EventConnection'], ParentType, ContextType, Partial<QueryEventsArgs>>;
   health?: Resolver<ResolversTypes['HealthStatus'], ParentType, ContextType>;
   me?: Resolver<ResolversTypes['AuthUser'], ParentType, ContextType>;
   myActiveReservation?: Resolver<Maybe<ResolversTypes['Order']>, ParentType, ContextType, RequireFields<QueryMyActiveReservationArgs, 'eventId'>>;
   myEvents?: Resolver<ResolversTypes['EventConnection'], ParentType, ContextType, Partial<QueryMyEventsArgs>>;
+  myOrders?: Resolver<Array<ResolversTypes['Order']>, ParentType, ContextType>;
+  myTickets?: Resolver<Array<ResolversTypes['Ticket']>, ParentType, ContextType>;
   order?: Resolver<Maybe<ResolversTypes['Order']>, ParentType, ContextType, RequireFields<QueryOrderArgs, 'id'>>;
+  orderPayment?: Resolver<Maybe<ResolversTypes['Payment']>, ParentType, ContextType, RequireFields<QueryOrderPaymentArgs, 'orderId'>>;
 };
 
 export type SeatResolvers<ContextType = any, ParentType extends ResolversParentTypes['Seat'] = ResolversParentTypes['Seat']> = {
@@ -922,6 +1096,28 @@ export type SvgShapeResolvers<ContextType = any, ParentType extends ResolversPar
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
+export type TicketResolvers<ContextType = any, ParentType extends ResolversParentTypes['Ticket'] = ResolversParentTypes['Ticket']> = {
+  checkedInAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  checkedInGate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  eventStartsAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  eventTitle?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  eventVenueName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  orderItemId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  ownerId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  ownerName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  pricingTier?: Resolver<ResolversTypes['PricingTier'], ParentType, ContextType>;
+  seatCode?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  seatId?: Resolver<Maybe<ResolversTypes['UUID']>, ParentType, ContextType>;
+  sectorId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  sectorName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['TicketStatus'], ParentType, ContextType>;
+  transferVersion?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
 export type TicketBatchResolvers<ContextType = any, ParentType extends ResolversParentTypes['TicketBatch'] = ResolversParentTypes['TicketBatch']> = {
   capacity?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   endsAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
@@ -954,12 +1150,15 @@ export type Resolvers<ContextType = any> = {
   Mutation?: MutationResolvers<ContextType>;
   Order?: OrderResolvers<ContextType>;
   OrderItem?: OrderItemResolvers<ContextType>;
+  OrganizerOrder?: OrganizerOrderResolvers<ContextType>;
+  Payment?: PaymentResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
   Seat?: SeatResolvers<ContextType>;
   Sector?: SectorResolvers<ContextType>;
   SectorAvailabilitySummary?: SectorAvailabilitySummaryResolvers<ContextType>;
   Subscription?: SubscriptionResolvers<ContextType>;
   SvgShape?: SvgShapeResolvers<ContextType>;
+  Ticket?: TicketResolvers<ContextType>;
   TicketBatch?: TicketBatchResolvers<ContextType>;
   UUID?: GraphQLScalarType;
 };

@@ -1,0 +1,40 @@
+.organizer-orders-table {
+  width: 100%;
+  overflow-x: auto;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+
+  &__empty {
+    margin: 0;
+    padding: var(--spacing-6);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+  }
+
+  &__th,
+  &__td {
+    padding: var(--spacing-3) var(--spacing-4);
+    text-align: left;
+    border-bottom: 1px solid var(--color-border-subtle);
+    color: var(--color-text-primary);
+  }
+
+  &__th {
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    background-color: var(--color-surface-muted);
+  }
+
+  &__sub {
+    display: block;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
+}

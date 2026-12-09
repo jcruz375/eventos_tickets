@@ -30,6 +30,7 @@ export function ReservationSummaryPanel({
   onClearSelection,
   onReserve,
   onCancelReservation,
+  onProceedToCheckout,
   onReservationExpire,
   onLoginRedirect,
 }: IReservationSummaryPanelProps): ReactElement {
@@ -73,6 +74,10 @@ export function ReservationSummaryPanel({
       onCancelReservation(activeReservation.id);
     };
 
+    const handleProceedClick = (): void => {
+      onProceedToCheckout?.(activeReservation.id);
+    };
+
     return (
       <aside className={rootClassName} aria-label="Resumo da reserva ativa">
         <div className={headerClassName}>
@@ -99,6 +104,9 @@ export function ReservationSummaryPanel({
         </p>
 
         <div className={actionsClassName}>
+          {onProceedToCheckout ? (
+            <BaseButton label="Ir para o checkout" variant="primary" onClick={handleProceedClick} />
+          ) : null}
           <BaseButton
             label="Cancelar reserva"
             variant="danger"

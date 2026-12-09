@@ -29,6 +29,7 @@ export interface IReservationSummaryPanelProps {
   onClearSelection: () => void;
   onReserve: () => void;
   onCancelReservation: (orderId: string) => void;
+  onProceedToCheckout?: (orderId: string) => void;
   onReservationExpire: () => void;
   onLoginRedirect?: () => void;
 }
