@@ -4,7 +4,9 @@ import { makeTicketingHarness } from '@/modules/ticketing/application/testing/ma
 import { InMemoryMessageBroker } from '@/shared/infrastructure/messaging/InMemoryMessageBroker.js';
 import { QUEUES, ROUTING_KEYS } from '@/shared/infrastructure/messaging/topology.js';
 import { BatchWindowSchedulerWorker } from '@/workers/BatchWindowSchedulerWorker.js';
+import { EmailNotificationConsumer } from '@/workers/EmailNotificationConsumer.js';
 import { OutboxRelayWorker } from '@/workers/OutboxRelayWorker.js';
+import { InMemoryEmailSender } from '@/shared/infrastructure/email/InMemoryEmailSender.js';
 import { ReservationExpireConsumer } from '@/workers/ReservationExpireConsumer.js';
 import { ReservationSweeperWorker } from '@/workers/ReservationSweeperWorker.js';
 
@@ -144,5 +146,53 @@ describe('Sprint 3 workers pipeline', () => {
 
     expect(nacked).toBe(true);
     expect(broker.deadLetterQueue).toHaveLength(1);
+  });
+
+  it('delivers ticket.issued and order.refunded emails via EmailNotificationConsumer', async () => {
+    const broker = new InMemoryMessageBroker();
+    const emailSender = new InMemoryEmailSender();
+    const consumer = new EmailNotificationConsumer(broker, emailSender, NOOP_LOGGER);
+
+    let ackCount = 0;
+    await consumer.handleMessage({
+      messageId: 'mail-1',
+      routingKey: ROUTING_KEYS.TICKET_ISSUED,
+      payload: {
+        orderId: 'order-10',
+        eventTitle: 'Festival Rock',
+        buyerName: 'Ana',
+        buyerEmail: 'ana@example.com',
+        ticketCount: 2,
+        totalCents: 20000,
+      },
+      headers: {},
+      ack: () => {
+        ackCount += 1;
+      },
+      nack: () => undefined,
+    });
+
+    await consumer.handleMessage({
+      messageId: 'mail-2',
+      routingKey: ROUTING_KEYS.ORDER_REFUNDED,
+      payload: {
+        orderId: 'order-10',
+        eventTitle: 'Festival Rock',
+        buyerName: 'Ana',
+        buyerEmail: 'ana@example.com',
+        totalCents: 20000,
+        reason: 'Evento remarcado',
+      },
+      headers: {},
+      ack: () => {
+        ackCount += 1;
+      },
+      nack: () => undefined,
+    });
+
+    expect(ackCount).toBe(2);
+    expect(emailSender.sent).toHaveLength(2);
+    expect(emailSender.sent[0]?.subject).toContain('Ingressos confirmados');
+    expect(emailSender.sent[1]?.subject).toContain('Pedido estornado');
   });
 });

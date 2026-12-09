@@ -154,9 +154,7 @@
         "events_slug_unique": {
           "name": "events_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -302,12 +300,8 @@
           "name": "seats_sector_id_sectors_id_fk",
           "tableFrom": "seats",
           "tableTo": "sectors",
-          "columnsFrom": [
-            "sector_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sector_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -444,12 +438,8 @@
           "name": "sectors_event_id_events_id_fk",
           "tableFrom": "sectors",
           "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -597,12 +587,8 @@
           "name": "ticket_batches_sector_id_sectors_id_fk",
           "tableFrom": "ticket_batches",
           "tableTo": "sectors",
-          "columnsFrom": [
-            "sector_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sector_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -701,16 +687,12 @@
         "users_email_unique": {
           "name": "users_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         },
         "users_cpf_hash_unique": {
           "name": "users_cpf_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "cpf_hash"
-          ]
+          "columns": ["cpf_hash"]
         }
       },
       "policies": {},
@@ -808,9 +790,7 @@
         "payments_external_id_unique": {
           "name": "payments_external_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "external_id"
-          ]
+          "columns": ["external_id"]
         }
       },
       "policies": {},
@@ -866,10 +846,7 @@
       "compositePrimaryKeys": {
         "event_cpf_quotas_event_id_cpf_hash_pk": {
           "name": "event_cpf_quotas_event_id_cpf_hash_pk",
-          "columns": [
-            "event_id",
-            "cpf_hash"
-          ]
+          "columns": ["event_id", "cpf_hash"]
         }
       },
       "uniqueConstraints": {},
@@ -973,12 +950,8 @@
           "name": "order_items_order_id_orders_id_fk",
           "tableFrom": "order_items",
           "tableTo": "orders",
-          "columnsFrom": [
-            "order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["order_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1126,9 +1099,7 @@
         "orders_idempotency_key_unique": {
           "name": "orders_idempotency_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "idempotency_key"
-          ]
+          "columns": ["idempotency_key"]
         }
       },
       "policies": {},
@@ -1282,12 +1253,8 @@
           "name": "tickets_order_item_id_order_items_id_fk",
           "tableFrom": "tickets",
           "tableTo": "order_items",
-          "columnsFrom": [
-            "order_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["order_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1297,9 +1264,7 @@
         "tickets_order_item_id_unique": {
           "name": "tickets_order_item_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "order_item_id"
-          ]
+          "columns": ["order_item_id"]
         }
       },
       "policies": {},

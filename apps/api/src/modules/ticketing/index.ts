@@ -161,7 +161,11 @@ export function createTicketingModuleWithDeps(deps: ITicketingModuleDeps): ITick
       if (!policy || policy.organizerId !== organizerId) {
         class RefundForbiddenError extends DomainError {
           public constructor() {
-            super('Apenas o organizador dono do evento pode estornar este pedido.', 'FORBIDDEN', 403);
+            super(
+              'Apenas o organizador dono do evento pode estornar este pedido.',
+              'FORBIDDEN',
+              403,
+            );
           }
         }
         throw new RefundForbiddenError();

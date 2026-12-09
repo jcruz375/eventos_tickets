@@ -51,6 +51,13 @@ describe('assertRabbitMqTopology', () => {
           'x-dead-letter-routing-key': ROUTING_KEYS.RESERVATION_EXPIRE_DLQ,
         },
       },
+      {
+        name: QUEUES.NOTIFICATIONS_EMAIL,
+        arguments: {
+          'x-dead-letter-exchange': EXCHANGES.EVENTS_DLX,
+          'x-dead-letter-routing-key': ROUTING_KEYS.NOTIFICATIONS_EMAIL_DLQ,
+        },
+      },
     ]);
 
     expect(bindings).toEqual([
@@ -68,6 +75,21 @@ describe('assertRabbitMqTopology', () => {
         queue: QUEUES.RESERVATIONS_EXPIRE,
         source: EXCHANGES.EVENTS_TOPIC,
         pattern: ROUTING_KEYS.RESERVATION_EXPIRE_CHECK,
+      },
+      {
+        queue: QUEUES.NOTIFICATIONS_EMAIL,
+        source: EXCHANGES.EVENTS_TOPIC,
+        pattern: ROUTING_KEYS.TICKET_ISSUED,
+      },
+      {
+        queue: QUEUES.NOTIFICATIONS_EMAIL,
+        source: EXCHANGES.EVENTS_TOPIC,
+        pattern: ROUTING_KEYS.TICKET_TRANSFERRED,
+      },
+      {
+        queue: QUEUES.NOTIFICATIONS_EMAIL,
+        source: EXCHANGES.EVENTS_TOPIC,
+        pattern: ROUTING_KEYS.ORDER_REFUNDED,
       },
     ]);
   });
