@@ -19,15 +19,21 @@ import {
   VenueMapExplorer,
   type IExplorerSectorItem,
 } from '@/components/organisms/VenueMapExplorer';
+import { WaitingRoomPanel } from '@/components/organisms/WaitingRoomPanel';
 import { useEventBySlugQuery } from '@/hooks/queries/useCatalogQueries';
 import {
   useCancelReservationMutation,
   useMyActiveReservationQuery,
   useReserveTicketsMutation,
 } from '@/hooks/queries/useTicketingQueries';
+import {
+  useJoinWaitingRoomMutation,
+  useQueueStatusSubscription,
+} from '@/hooks/queries/useWaitingRoomQueries';
 import { extractGraphQLErrorCode, extractGraphQLErrorMessage } from '@/lib/graphql/client';
 import { useReservationStore } from '@/stores/reservation';
 import { useSessionStore } from '@/stores/session';
+import { useWaitingRoomStore } from '@/stores/useWaitingRoomStore';
 import { createBem } from '@/utils/bem';
 import { formatCurrencyCents, formatDateTimePtBr } from '@/utils/format';
 import styles from './EventDetailView.module.scss';
@@ -47,6 +53,7 @@ const RESERVATION_ERROR_MESSAGES: Record<string, string> = {
   EVENT_SALES_NOT_OPEN: 'As vendas para este evento ainda não estão abertas.',
   RATE_LIMIT_EXCEEDED: 'Muitas tentativas em sequência. Aguarde alguns segundos e tente novamente.',
   IDEMPOTENCY_CONFLICT: 'Requisição duplicada detectada. Atualize sua seleção e tente novamente.',
+  QUEUE_PASS_INVALID: 'Entre na fila virtual e aguarde sua liberação antes de reservar.',
 };
 
 function resolveSectorActivePriceCents(sector: IExplorerSectorItem): number {
@@ -86,6 +93,24 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
     useMyActiveReservationQuery(eventId, isAuthenticated && Boolean(eventId));
   const reserveMutation = useReserveTicketsMutation();
   const cancelMutation = useCancelReservationMutation();
+
+  const queuePhase = useWaitingRoomStore((s) => s.PHASE);
+  const queuePosition = useWaitingRoomStore((s) => s.POSITION);
+  const totalInQueue = useWaitingRoomStore((s) => s.TOTAL_IN_QUEUE);
+  const etaSeconds = useWaitingRoomStore((s) => s.ETA_SECONDS);
+  const queueAnnouncements = useWaitingRoomStore((s) => s.ANNOUNCEMENTS);
+  const joinWaitingRoomMutation = useJoinWaitingRoomMutation();
+  useQueueStatusSubscription(eventId, isAuthenticated && Boolean(eventId));
+
+  const handleJoinQueue = (): void => {
+    if (!isAuthenticated) {
+      router.push('/login');
+      return;
+    }
+    if (eventId) {
+      joinWaitingRoomMutation.mutate(eventId);
+    }
+  };
 
   useEffect(() => {
     if (eventId) {
@@ -362,6 +387,17 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
           </div>
         </div>
       </div>
+
+      <WaitingRoomPanel
+        eventTitle={event.title}
+        phase={queuePhase}
+        position={queuePosition}
+        totalInQueue={totalInQueue}
+        etaSeconds={etaSeconds}
+        announcements={queueAnnouncements}
+        onJoinQueue={handleJoinQueue}
+        isJoining={joinWaitingRoomMutation.isPending}
+      />
 
       <BaseTabs value={activeTab} items={tabItems} onValueChange={setActiveTab} />
     </section>
