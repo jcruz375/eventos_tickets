@@ -176,9 +176,9 @@ export function usePublishedEventsQuery() {
   return useQuery<IMobileEventSummary[]>({
     queryKey: ['mobile', 'publishedEvents'],
     queryFn: async () => {
-      const res = await mobileGraphQLClient.request<{
+      const res = await mobileGraphQLClient.execute<{
         events: { items: IMobileEventSummary[] };
-      }>(PUBLISHED_EVENTS_QUERY);
+      }>(PUBLISHED_EVENTS_QUERY as unknown as Parameters<typeof mobileGraphQLClient.execute>[0]);
       return res.events.items;
     },
   });
@@ -189,8 +189,8 @@ export function useEventDetailQuery(slug: string) {
     queryKey: ['mobile', 'event', slug],
     enabled: Boolean(slug),
     queryFn: async () => {
-      const res = await mobileGraphQLClient.request<{ event: IMobileEventDetail | null }>(
-        EVENT_BY_SLUG_QUERY,
+      const res = await mobileGraphQLClient.execute<{ event: IMobileEventDetail | null }>(
+        EVENT_BY_SLUG_QUERY as unknown as Parameters<typeof mobileGraphQLClient.execute>[0],
         { slug },
       );
       return res.event;
@@ -202,8 +202,8 @@ export function useMyTicketsQuery() {
   return useQuery<ICachedWalletTicket[]>({
     queryKey: ['mobile', 'myTickets'],
     queryFn: async () => {
-      const res = await mobileGraphQLClient.request<{ myTickets: ICachedWalletTicket[] }>(
-        MY_TICKETS_QUERY,
+      const res = await mobileGraphQLClient.execute<{ myTickets: ICachedWalletTicket[] }>(
+        MY_TICKETS_QUERY as unknown as Parameters<typeof mobileGraphQLClient.execute>[0],
       );
       return res.myTickets;
     },
@@ -227,8 +227,8 @@ export function useReserveTicketsMutation() {
       if (input.queuePassToken) {
         headers['x-queue-pass'] = input.queuePassToken;
       }
-      const res = await mobileGraphQLClient.request<{ reserveTickets: IMobileOrder }>(
-        RESERVE_TICKETS_MUTATION,
+      const res = await mobileGraphQLClient.execute<{ reserveTickets: IMobileOrder }>(
+        RESERVE_TICKETS_MUTATION as unknown as Parameters<typeof mobileGraphQLClient.execute>[0],
         { input: { eventId: input.eventId, items: input.items } },
         headers,
       );
@@ -240,9 +240,12 @@ export function useReserveTicketsMutation() {
 export function useCancelReservationMutation() {
   return useMutation<{ id: string; status: string }, Error, { orderId: string }>({
     mutationFn: async ({ orderId }) => {
-      const res = await mobileGraphQLClient.request<{
+      const res = await mobileGraphQLClient.execute<{
         cancelReservation: { id: string; status: string };
-      }>(CANCEL_RESERVATION_MUTATION, { orderId });
+      }>(
+        CANCEL_RESERVATION_MUTATION as unknown as Parameters<typeof mobileGraphQLClient.execute>[0],
+        { orderId },
+      );
       return res.cancelReservation;
     },
   });
@@ -255,8 +258,8 @@ export function useCreatePaymentMutation() {
       const headers = {
         'idempotency-key': `mobile-pay-${orderId}-${method}`,
       };
-      const res = await mobileGraphQLClient.request<{ createPayment: IMobilePaymentResult }>(
-        CREATE_PAYMENT_MUTATION,
+      const res = await mobileGraphQLClient.execute<{ createPayment: IMobilePaymentResult }>(
+        CREATE_PAYMENT_MUTATION as unknown as Parameters<typeof mobileGraphQLClient.execute>[0],
         { input: { orderId, method } },
         headers,
       );
@@ -276,7 +279,7 @@ export function useTransferTicketMutation() {
     { ticketId: string; recipientEmail?: string; recipientCpf?: string }
   >({
     mutationFn: async (input) => {
-      const res = await mobileGraphQLClient.request<{
+      const res = await mobileGraphQLClient.execute<{
         transferTicket: {
           id: string;
           ownerId: string;
@@ -284,7 +287,9 @@ export function useTransferTicketMutation() {
           transferVersion: number;
           status: string;
         };
-      }>(TRANSFER_TICKET_MUTATION, { input });
+      }>(TRANSFER_TICKET_MUTATION as unknown as Parameters<typeof mobileGraphQLClient.execute>[0], {
+        input,
+      });
       return res.transferTicket;
     },
     onSuccess: async () => {

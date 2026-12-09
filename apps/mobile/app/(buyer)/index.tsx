@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { tokens } from '@eventos/design-tokens';
+import { BaseAlert } from '@/components/atoms/BaseAlert';
 import { BaseButton } from '@/components/atoms/BaseButton';
 import { usePublishedEventsQuery } from '@/hooks/queries/useBuyerQueries';
 
@@ -49,7 +50,7 @@ const styles = StyleSheet.create({
 
 export default function BuyerHomeScreen(): React.JSX.Element {
   const router = useRouter();
-  const { data: events, isFetching, refetch } = usePublishedEventsQuery();
+  const { data: events, isFetching, isError, error, refetch } = usePublishedEventsQuery();
 
   const handleOpenWallet = (): void => {
     router.push('/(buyer)/wallet');
@@ -63,12 +64,20 @@ export default function BuyerHomeScreen(): React.JSX.Element {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl refreshing={isFetching} onRefresh={() => void refetch()} />}
     >
       <View style={styles.headerRow}>
         <Text style={styles.title}>Eventos</Text>
         <BaseButton label="Minha Carteira" variant="secondary" onPress={handleOpenWallet} />
       </View>
+
+      {isError ? (
+        <BaseAlert
+          variant="error"
+          message={error instanceof Error ? error.message : 'Erro ao carregar eventos.'}
+        />
+      ) : null}
 
       {!events || events.length === 0 ? (
         <Text style={styles.emptyText}>Nenhum evento publicado no momento.</Text>
