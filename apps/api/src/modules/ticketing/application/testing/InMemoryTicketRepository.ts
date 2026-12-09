@@ -16,6 +16,10 @@ export class InMemoryTicketRepository implements ITicketRepository {
     }
   }
 
+  public async findByIdForUpdate(ticketId: string): Promise<Ticket | null> {
+    return this.items.get(ticketId) ?? null;
+  }
+
   public async findByOrderItemIds(orderItemIds: readonly string[]): Promise<Ticket[]> {
     const idSet = new Set(orderItemIds);
     return Array.from(this.items.values()).filter((ticket) => idSet.has(ticket.orderItemId));

@@ -29,3 +29,13 @@ export const eventIdParamSchema = z.object({
 export const singleOrderQuerySchema = z.object({
   id: z.string().uuid('ID do pedido inválido.'),
 });
+
+export const transferTicketSchema = z
+  .object({
+    ticketId: z.string().uuid('ID do ingresso inválido.'),
+    recipientEmail: z.string().trim().email('E-mail do destinatário inválido.').optional(),
+    recipientCpf: z.string().trim().min(11, 'CPF do destinatário inválido.').optional(),
+  })
+  .refine((data) => Boolean(data.recipientEmail || data.recipientCpf), {
+    message: 'Informe o e-mail ou CPF do destinatário.',
+  });

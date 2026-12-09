@@ -85,6 +85,8 @@ type Ticket {
   pricingTier: PricingTier!
   status: TicketStatus!
   transferVersion: Int!
+  totpSecret: String
+  transferCutoffHours: Int
   checkedInAt: DateTime
   checkedInGate: String
   createdAt: DateTime!
@@ -106,6 +108,12 @@ input ReserveTicketsInput {
   items: [ReserveTicketItemInput!]!
 }
 
+input TransferTicketInput {
+  ticketId: UUID!
+  recipientEmail: String
+  recipientCpf: String
+}
+
 extend type Query {
   myActiveReservation(eventId: UUID!): Order
   order(id: UUID!): Order
@@ -117,4 +125,5 @@ extend type Query {
 extend type Mutation {
   reserveTickets(input: ReserveTicketsInput!): Order!
   cancelReservation(orderId: UUID!): Order!
+  transferTicket(input: TransferTicketInput!): Ticket!
 }

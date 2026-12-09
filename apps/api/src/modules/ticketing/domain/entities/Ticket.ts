@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { TPricingTier, TTicketStatus } from '@/modules/ticketing/domain/constants.js';
 import { TicketCannotBeCancelledError } from '@/modules/ticketing/domain/errors/TicketCannotBeCancelledError.js';
+import { TicketCannotBeTransferredError } from '@/modules/ticketing/domain/errors/TicketCannotBeTransferredError.js';
 import { Entity } from '@/shared/domain/Entity.js';
 
 export interface ITicketProps {
@@ -126,5 +127,21 @@ export class Ticket extends Entity<ITicketProps> {
       throw new TicketCannotBeCancelledError(this.id, this.props.status);
     }
     this.props.status = 'CANCELLED';
+  }
+
+  public transferTo(input: {
+    newOwnerId: string;
+    newOwnerCpfHash: string;
+    newOwnerName: string;
+    newTotpSecretEncrypted: string;
+  }): void {
+    if (this.props.status !== 'ACTIVE') {
+      throw new TicketCannotBeTransferredError(this.id, this.props.status);
+    }
+    this.props.ownerId = input.newOwnerId;
+    this.props.ownerCpfHash = input.newOwnerCpfHash;
+    this.props.ownerName = input.newOwnerName;
+    this.props.totpSecretEncrypted = input.newTotpSecretEncrypted;
+    this.props.transferVersion += 1;
   }
 }

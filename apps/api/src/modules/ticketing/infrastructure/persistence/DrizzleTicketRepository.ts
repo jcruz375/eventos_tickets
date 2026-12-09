@@ -40,6 +40,21 @@ export class DrizzleTicketRepository implements ITicketRepository {
     }
   }
 
+  public async findByIdForUpdate(
+    ticketId: string,
+    tx: ITransactionContext,
+  ): Promise<Ticket | null> {
+    const executor = resolveExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(tickets)
+      .where(eq(tickets.id, ticketId))
+      .for('update')
+      .limit(1);
+    const row = rows[0];
+    return row ? TicketMapper.toDomain(row) : null;
+  }
+
   public async findByOrderItemIds(
     orderItemIds: readonly string[],
     tx?: ITransactionContext,

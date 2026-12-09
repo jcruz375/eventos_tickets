@@ -14,12 +14,14 @@ import type {
 import type { ListMyOrdersUseCase } from '@/modules/ticketing/application/use-cases/ListMyOrdersUseCase.js';
 import type { ListMyTicketsUseCase } from '@/modules/ticketing/application/use-cases/ListMyTicketsUseCase.js';
 import type { ReserveSeatsUseCase } from '@/modules/ticketing/application/use-cases/ReserveSeatsUseCase.js';
+import type { TransferTicketUseCase } from '@/modules/ticketing/application/use-cases/TransferTicketUseCase.js';
 import { RESERVATION_RATE_LIMIT } from '@/modules/ticketing/domain/constants.js';
 import {
   eventIdParamSchema,
   orderIdParamSchema,
   reserveTicketsSchema,
   singleOrderQuerySchema,
+  transferTicketSchema,
 } from '@/modules/ticketing/presentation/validators/ticketingValidators.js';
 import { executeIdempotent } from '@/shared/application/executeIdempotent.js';
 import type { IIdempotencyStore } from '@/shared/application/IIdempotencyStore.js';
@@ -31,6 +33,7 @@ import { requireAuth, requireRole } from '@/shared/presentation/graphql/guards.j
 export interface ITicketingResolverDeps {
   reserveSeats: ReserveSeatsUseCase;
   cancelReservation: CancelReservationUseCase;
+  transferTicket: TransferTicketUseCase;
   getMyActiveReservation: GetMyActiveReservationUseCase;
   getOrderById: GetOrderByIdUseCase;
   listMyOrders: ListMyOrdersUseCase;
@@ -107,6 +110,7 @@ interface IGraphQLTicket {
   pricingTier: ITicketOutput['pricingTier'];
   status: ITicketOutput['status'];
   transferVersion: number;
+  totpSecret: string | null;
   checkedInAt: string | null;
   checkedInGate: string | null;
   createdAt: string;
@@ -124,6 +128,7 @@ function toGraphQLTicket(ticket: ITicketOutput): IGraphQLTicket {
     pricingTier: ticket.pricingTier,
     status: ticket.status,
     transferVersion: ticket.transferVersion,
+    totpSecret: ticket.totpSecret,
     checkedInAt: ticket.checkedInAt ? ticket.checkedInAt.toISOString() : null,
     checkedInGate: ticket.checkedInGate,
     createdAt: ticket.createdAt.toISOString(),
@@ -293,6 +298,22 @@ export function createTicketingResolvers(
           buyerId: user.userId,
         });
         return toGraphQLOrder(output);
+      },
+
+      transferTicket: async (
+        _parent: unknown,
+        args: { input: unknown },
+        context: IGraphQLContext,
+      ): Promise<IGraphQLTicket> => {
+        const user = requireAuth(context);
+        const parsed = transferTicketSchema.parse(args.input);
+        const output = await deps.transferTicket.execute({
+          actorUserId: user.userId,
+          ticketId: parsed.ticketId,
+          recipientEmail: parsed.recipientEmail,
+          recipientCpf: parsed.recipientCpf,
+        });
+        return toGraphQLTicket(output);
       },
     },
   };

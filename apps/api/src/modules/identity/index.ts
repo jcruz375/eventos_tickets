@@ -39,6 +39,8 @@ export interface IUserIdentitySummary {
 export interface IIdentityFacade extends IAccessTokenVerifier {
   verifyAccessToken: IAccessTokenVerifier['verifyAccessToken'];
   findUserIdentityById(userId: string): Promise<IUserIdentitySummary | null>;
+  findUserIdentityByEmail(email: string): Promise<IUserIdentitySummary | null>;
+  findUserIdentityByCpfHash(cpfHash: string): Promise<IUserIdentitySummary | null>;
 }
 
 export interface IIdentityModule {
@@ -89,6 +91,32 @@ export function createIdentityModuleWithDeps(deps: IIdentityModuleDeps): IIdenti
       verifyAccessToken: (token: string) => deps.tokenService.verifyAccessToken(token),
       findUserIdentityById: async (userId: string): Promise<IUserIdentitySummary | null> => {
         const user = await deps.userRepository.findById(userId);
+        if (!user) {
+          return null;
+        }
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email.value,
+          cpfHash: user.cpfHash,
+          cpfMasked: user.cpfMasked,
+        };
+      },
+      findUserIdentityByEmail: async (email: string): Promise<IUserIdentitySummary | null> => {
+        const user = await deps.userRepository.findByEmail(email.trim().toLowerCase());
+        if (!user) {
+          return null;
+        }
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email.value,
+          cpfHash: user.cpfHash,
+          cpfMasked: user.cpfMasked,
+        };
+      },
+      findUserIdentityByCpfHash: async (cpfHash: string): Promise<IUserIdentitySummary | null> => {
+        const user = await deps.userRepository.findByCpfHash(cpfHash);
         if (!user) {
           return null;
         }

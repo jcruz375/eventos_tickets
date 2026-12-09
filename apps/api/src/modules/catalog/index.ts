@@ -61,6 +61,7 @@ export interface IEventReservationPolicy {
   status: TEventStatus;
   salesOpenAt: Date;
   startsAt: Date;
+  transferCutoffHours: number;
   maxTicketsPerCpf: number;
   reservationTtlSeconds: number;
 }
@@ -281,6 +282,7 @@ export function createCatalogModuleWithDeps(deps: ICatalogModuleDeps): ICatalogM
         status: event.status,
         salesOpenAt: event.salesOpenAt,
         startsAt: event.startsAt,
+        transferCutoffHours: event.transferCutoffHours,
         maxTicketsPerCpf: event.maxTicketsPerCpf,
         reservationTtlSeconds: event.reservationTtlSeconds,
       };
