@@ -3,10 +3,10 @@ import type { QueueAnnouncement } from '@/modules/waiting-room/domain/entities/Q
 import type { IQueueAnnouncementRepository } from '@/modules/waiting-room/domain/repositories/IQueueAnnouncementRepository.js';
 import { QueueAnnouncementMapper } from '@/modules/waiting-room/infrastructure/persistence/QueueAnnouncementMapper.js';
 import { queueAnnouncements } from '@/modules/waiting-room/infrastructure/persistence/schema.js';
-import type { TDatabase } from '@/shared/infrastructure/database/db.js';
+import type { createDb } from '@/shared/infrastructure/database/db.js';
 
 export class DrizzleQueueAnnouncementRepository implements IQueueAnnouncementRepository {
-  public constructor(private readonly db: TDatabase) {}
+  public constructor(private readonly db: ReturnType<typeof createDb>) {}
 
   public async save(announcement: QueueAnnouncement): Promise<void> {
     await this.db

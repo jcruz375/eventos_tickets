@@ -95,7 +95,6 @@ export function createTicketingModuleWithDeps(deps: ITicketingModuleDeps): ITick
     deps.outboxRepository,
     deps.unitOfWork,
     clock,
-    deps.waitingRoomPort,
   );
   const releaseExpiredReservation = new ReleaseExpiredReservationUseCase(
     deps.orderRepository,
@@ -105,7 +104,6 @@ export function createTicketingModuleWithDeps(deps: ITicketingModuleDeps): ITick
     deps.outboxRepository,
     deps.unitOfWork,
     clock,
-    deps.waitingRoomPort,
   );
   const getMyActiveReservation = new GetMyActiveReservationUseCase(deps.orderRepository, clock);
   const getOrderById = new GetOrderByIdUseCase(deps.orderRepository, clock);

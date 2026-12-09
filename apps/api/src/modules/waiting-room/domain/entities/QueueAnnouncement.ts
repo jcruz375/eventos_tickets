@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Entity } from '@/shared/domain/Entity.js';
 
 export interface IQueueAnnouncementProps {
@@ -8,7 +9,7 @@ export interface IQueueAnnouncementProps {
 }
 
 export class QueueAnnouncement extends Entity<IQueueAnnouncementProps> {
-  private constructor(props: IQueueAnnouncementProps, id?: string) {
+  private constructor(props: IQueueAnnouncementProps, id: string) {
     super(props, id);
   }
 
@@ -31,7 +32,7 @@ export class QueueAnnouncement extends Entity<IQueueAnnouncementProps> {
         message: trimmed,
         createdAt: props.createdAt ?? new Date(),
       },
-      props.id,
+      props.id ?? randomUUID(),
     );
   }
 

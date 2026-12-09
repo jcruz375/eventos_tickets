@@ -1,5 +1,5 @@
 import type { IResolvers } from '@graphql-tools/utils';
-import { USER_ROLE } from '@/modules/identity/domain/constants.js';
+import { USER_ROLES } from '@/modules/identity/domain/constants.js';
 import type {
   IQueueAnnouncementOutput,
   IQueueStatusOutput,
@@ -77,7 +77,7 @@ export function createWaitingRoomResolvers(
         args: { eventId: string; message: string },
         context: IGraphQLContext,
       ): Promise<IQueueAnnouncementOutput> => {
-        const user = requireRole(context, [USER_ROLE.ORGANIZER, USER_ROLE.ADMIN]);
+        const user = requireRole(context, [USER_ROLES.ORGANIZER]);
         const announcement = await deps.publishAnnouncement.execute({
           eventId: args.eventId,
           authorId: user.userId,
@@ -153,7 +153,7 @@ export function createWaitingRoomResolvers(
           args: { eventId: string },
           context: IGraphQLContext,
         ): AsyncGenerator<{ organizerLiveMetrics: IOrganizerLiveMetricsPayload }> {
-          requireRole(context, [USER_ROLE.ORGANIZER, USER_ROLE.ADMIN]);
+          requireRole(context, [USER_ROLES.ORGANIZER]);
           const channel = `metrics:live:${args.eventId}`;
           const iterator = deps.pubSub
             .subscribe<IOrganizerLiveMetricsPayload>(channel)
