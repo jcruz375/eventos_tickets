@@ -1,5 +1,6 @@
 import { createCatalogModule } from '@/modules/catalog/index.js';
 import { createIdentityModule } from '@/modules/identity/index.js';
+import { createMonitoringModule } from '@/modules/monitoring/index.js';
 import { createTicketingModule } from '@/modules/ticketing/index.js';
 import { createWaitingRoomModule } from '@/modules/waiting-room/index.js';
 import { env, isAutoMigrate } from '@/shared/config/env.js';
@@ -12,6 +13,7 @@ import { BatchWindowSchedulerWorker } from '@/workers/BatchWindowSchedulerWorker
 import { EmailNotificationConsumer } from '@/workers/EmailNotificationConsumer.js';
 import { OutboxRelayWorker } from '@/workers/OutboxRelayWorker.js';
 import { QueueAdmissionWorker } from '@/workers/QueueAdmissionWorker.js';
+import { RealtimeMetricsConsumer } from '@/workers/RealtimeMetricsConsumer.js';
 import { ReservationExpireConsumer } from '@/workers/ReservationExpireConsumer.js';
 import { ReservationSweeperWorker } from '@/workers/ReservationSweeperWorker.js';
 
@@ -28,6 +30,7 @@ async function bootstrapWorker(): Promise<void> {
     identityPort: identityModule.facade,
   });
   const waitingRoomModule = createWaitingRoomModule();
+  const monitoringModule = createMonitoringModule();
 
   const messageBroker = new RabbitMqMessageBroker(env.RABBITMQ_URL);
   await messageBroker.connect();
@@ -67,6 +70,12 @@ async function bootstrapWorker(): Promise<void> {
     from: env.SMTP_FROM,
   });
   const emailConsumer = new EmailNotificationConsumer(messageBroker, emailSender, workerLogger);
+  const realtimeMetricsConsumer = new RealtimeMetricsConsumer(
+    messageBroker,
+    monitoringModule.liveMetricsStore,
+    waitingRoomModule.pubSub,
+    workerLogger,
+  );
   const queueAdmission = new QueueAdmissionWorker(
     waitingRoomModule.waitingRoomStore,
     async () => [],
@@ -79,6 +88,7 @@ async function bootstrapWorker(): Promise<void> {
 
   await expireConsumer.register();
   await emailConsumer.register();
+  await realtimeMetricsConsumer.register();
   outboxRelay.start();
   sweeper.start();
   batchScheduler.start();
@@ -101,6 +111,7 @@ async function bootstrapWorker(): Promise<void> {
 
     Promise.all([
       messageBroker.close(),
+      monitoringModule.dispose(),
       waitingRoomModule.dispose(),
       ticketingModule.dispose(),
       catalogModule.dispose(),
