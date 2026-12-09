@@ -8,6 +8,8 @@
     "start": "tsx src/server.ts",
     "worker": "tsx src/worker.ts",
     "worker:dev": "tsx watch src/worker.ts",
+    "mock-gateway": "tsx src/mockGateway.ts",
+    "mock-gateway:dev": "tsx watch src/mockGateway.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

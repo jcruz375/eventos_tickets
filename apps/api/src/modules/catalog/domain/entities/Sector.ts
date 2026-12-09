@@ -210,4 +210,24 @@ export class Sector extends Entity<ISectorProps> {
     }
     this.props.halfPriceReservedCount = Math.max(0, this.props.halfPriceReservedCount - quantity);
   }
+
+  public confirmHalfPriceSale(quantity: number): void {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new InvalidSectorConfigError('A quantidade de meia-entrada vendida deve ser >= 1.');
+    }
+    if (this.props.halfPriceReservedCount < quantity) {
+      throw new InvalidSectorConfigError(
+        'Reserva de meia-entrada insuficiente para confirmar venda.',
+      );
+    }
+    this.props.halfPriceReservedCount -= quantity;
+    this.props.halfPriceSoldCount += quantity;
+  }
+
+  public refundHalfPriceSale(quantity: number): void {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new InvalidSectorConfigError('A quantidade estornada de meia-entrada deve ser >= 1.');
+    }
+    this.props.halfPriceSoldCount = Math.max(0, this.props.halfPriceSoldCount - quantity);
+  }
 }

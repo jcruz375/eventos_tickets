@@ -1,9 +1,11 @@
 import type { IResolvers } from '@graphql-tools/utils';
 import type { Router } from 'express';
 import {
+  toEventOutput,
   toSeatOutput,
   toSectorOutput,
   toTicketBatchOutput,
+  type IEventOutput,
   type ISeatOutput,
   type ISectorOutput,
   type ITicketBatchOutput,
@@ -53,6 +55,9 @@ import type {
 
 export interface IEventReservationPolicy {
   id: string;
+  organizerId: string;
+  title: string;
+  venueName: string;
   status: TEventStatus;
   salesOpenAt: Date;
   startsAt: Date;
@@ -108,7 +113,7 @@ export interface ISectorInventoryUpdate {
 
 export interface ISeatStatusInventoryUpdate {
   seatIds: readonly string[];
-  status: 'AVAILABLE' | 'RESERVED';
+  status: 'AVAILABLE' | 'RESERVED' | 'SOLD';
 }
 
 export interface IApplyInventoryUpdatesInput {
@@ -119,6 +124,9 @@ export interface IApplyInventoryUpdatesInput {
 
 export interface ICatalogFacade extends ICatalogLoaderFacade {
   getPublicUrl(key: string): string;
+  findEventsByIds(eventIds: readonly string[]): Promise<IEventOutput[]>;
+  findSectorsByIds(sectorIds: readonly string[]): Promise<ISectorOutput[]>;
+  findSeatsByIds(seatIds: readonly string[]): Promise<ISeatOutput[]>;
   findEventReservationPolicy(
     eventId: string,
     tx?: ITransactionContext,
@@ -228,6 +236,20 @@ export function createCatalogModuleWithDeps(deps: ICatalogModuleDeps): ICatalogM
       return rows.map(toSeatOutput);
     },
     getPublicUrl: (key: string): string => deps.objectStorage.getPublicUrl(key),
+    findEventsByIds: async (eventIds: readonly string[]): Promise<IEventOutput[]> => {
+      const rows = await deps.eventRepository.findByIds(eventIds);
+      return rows.map((event) =>
+        toEventOutput(event, (key: string) => deps.objectStorage.getPublicUrl(key)),
+      );
+    },
+    findSectorsByIds: async (sectorIds: readonly string[]): Promise<ISectorOutput[]> => {
+      const rows = await deps.sectorRepository.findByIds(sectorIds);
+      return rows.map(toSectorOutput);
+    },
+    findSeatsByIds: async (seatIds: readonly string[]): Promise<ISeatOutput[]> => {
+      const rows = await deps.seatRepository.findByIds(seatIds);
+      return rows.map(toSeatOutput);
+    },
     findEventReservationPolicy: async (
       eventId: string,
       tx?: ITransactionContext,
@@ -238,6 +260,9 @@ export function createCatalogModuleWithDeps(deps: ICatalogModuleDeps): ICatalogM
       }
       return {
         id: event.id,
+        organizerId: event.organizerId,
+        title: event.title,
+        venueName: event.venueName,
         status: event.status,
         salesOpenAt: event.salesOpenAt,
         startsAt: event.startsAt,
@@ -302,11 +327,16 @@ export function createCatalogModuleWithDeps(deps: ICatalogModuleDeps): ICatalogM
         if (!batch) {
           continue;
         }
-        const delta = batchUpdate.reservedCount - batch.reservedCount;
-        if (delta > 0) {
-          batch.reserve(delta);
-        } else if (delta < 0) {
-          batch.releaseReservation(Math.abs(delta));
+        const soldDelta = batchUpdate.soldCount - batch.soldCount;
+        const reservedDelta = batchUpdate.reservedCount - batch.reservedCount;
+        if (soldDelta > 0) {
+          batch.confirmSale(soldDelta);
+        } else if (soldDelta < 0) {
+          batch.refundSale(Math.abs(soldDelta));
+        } else if (reservedDelta > 0) {
+          batch.reserve(reservedDelta);
+        } else if (reservedDelta < 0) {
+          batch.releaseReservation(Math.abs(reservedDelta));
         }
         if (batchUpdate.status === 'ACTIVE') {
           batch.activate();
@@ -325,11 +355,17 @@ export function createCatalogModuleWithDeps(deps: ICatalogModuleDeps): ICatalogM
         if (!sector) {
           continue;
         }
-        const delta = sectorUpdate.halfPriceReservedCount - sector.halfPriceReservedCount;
-        if (delta > 0) {
-          sector.reserveHalfPrice(delta);
-        } else if (delta < 0) {
-          sector.releaseHalfPriceReservation(Math.abs(delta));
+        const halfSoldDelta = sectorUpdate.halfPriceSoldCount - sector.halfPriceSoldCount;
+        const halfReservedDelta =
+          sectorUpdate.halfPriceReservedCount - sector.halfPriceReservedCount;
+        if (halfSoldDelta > 0) {
+          sector.confirmHalfPriceSale(halfSoldDelta);
+        } else if (halfSoldDelta < 0) {
+          sector.refundHalfPriceSale(Math.abs(halfSoldDelta));
+        } else if (halfReservedDelta > 0) {
+          sector.reserveHalfPrice(halfReservedDelta);
+        } else if (halfReservedDelta < 0) {
+          sector.releaseHalfPriceReservation(Math.abs(halfReservedDelta));
         }
         await deps.sectorRepository.update(sector, tx);
       }

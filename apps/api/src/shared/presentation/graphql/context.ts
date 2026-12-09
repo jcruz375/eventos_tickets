@@ -5,6 +5,11 @@ import type {
 } from '@/modules/catalog/presentation/graphql/dataloaders.js';
 import { createCatalogLoaders } from '@/modules/catalog/presentation/graphql/dataloaders.js';
 import type { TUserRole } from '@/modules/identity/domain/constants.js';
+import type {
+  IPaymentsLoaderFacade,
+  IPaymentsLoaders,
+} from '@/modules/payments/presentation/graphql/dataloaders.js';
+import { createPaymentsLoaders } from '@/modules/payments/presentation/graphql/dataloaders.js';
 import {
   ACCESS_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
@@ -31,6 +36,7 @@ export interface IGraphQLContext {
   refreshTokenFromCookie: string | null;
   loaders: {
     catalog: ICatalogLoaders;
+    payments: IPaymentsLoaders;
   };
   setAuthCookies(accessToken: string, refreshToken: string): void;
   clearAuthCookies(): void;
@@ -40,6 +46,7 @@ export interface ICreateContextParams {
   request: Request;
   accessTokenVerifier: IAccessTokenVerifier;
   catalogFacade: ICatalogLoaderFacade;
+  paymentsFacade?: IPaymentsLoaderFacade;
   cookieJar: TCookieJar;
 }
 
@@ -54,8 +61,12 @@ function extractBearerToken(request: Request): string | null {
   return token.length > 0 ? token : null;
 }
 
+const EMPTY_PAYMENTS_FACADE: IPaymentsLoaderFacade = {
+  findLatestPaymentsByOrderIds: async () => [],
+};
+
 export function createGraphQLContext(params: ICreateContextParams): IGraphQLContext {
-  const { request, accessTokenVerifier, catalogFacade, cookieJar } = params;
+  const { request, accessTokenVerifier, catalogFacade, paymentsFacade, cookieJar } = params;
   const cookies = parseCookies(request.headers.get('cookie'));
   const accessToken = extractBearerToken(request) ?? cookies[ACCESS_COOKIE_NAME] ?? null;
   const user = accessToken ? accessTokenVerifier.verifyAccessToken(accessToken) : null;
@@ -77,6 +88,7 @@ export function createGraphQLContext(params: ICreateContextParams): IGraphQLCont
     refreshTokenFromCookie: cookies[REFRESH_COOKIE_NAME] ?? null,
     loaders: {
       catalog: createCatalogLoaders(catalogFacade),
+      payments: createPaymentsLoaders(paymentsFacade ?? EMPTY_PAYMENTS_FACADE),
     },
     setAuthCookies: (access: string, refresh: string): void => {
       pushCookies(serializeAuthCookies(access, refresh));

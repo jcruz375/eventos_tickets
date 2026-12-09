@@ -31,6 +31,7 @@ export type { TUserRole } from '@/modules/identity/domain/constants.js';
 export interface IUserIdentitySummary {
   id: string;
   name: string;
+  email: string;
   cpfHash: string;
   cpfMasked: string;
 }
@@ -94,6 +95,7 @@ export function createIdentityModuleWithDeps(deps: IIdentityModuleDeps): IIdenti
         return {
           id: user.id,
           name: user.name,
+          email: user.email.value,
           cpfHash: user.cpfHash,
           cpfMasked: user.cpfMasked,
         };

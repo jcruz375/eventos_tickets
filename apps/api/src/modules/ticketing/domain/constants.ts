@@ -6,6 +6,10 @@ export const ORDER_ITEM_STATUSES = ['RESERVED', 'SOLD', 'EXPIRED', 'CANCELLED'] 
 
 export type TOrderItemStatus = (typeof ORDER_ITEM_STATUSES)[number];
 
+export const TICKET_STATUSES = ['ACTIVE', 'CHECKED_IN', 'CANCELLED', 'CONFLICT_FLAGGED'] as const;
+
+export type TTicketStatus = (typeof TICKET_STATUSES)[number];
+
 export const FRAUD_STATUSES = ['CLEAR', 'FLAGGED', 'BLOCKED'] as const;
 
 export type TFraudStatus = (typeof FRAUD_STATUSES)[number];

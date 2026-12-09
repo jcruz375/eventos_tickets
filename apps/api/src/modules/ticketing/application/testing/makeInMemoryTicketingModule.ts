@@ -1,6 +1,8 @@
 import { InMemorySeatLockService } from '@/modules/ticketing/application/testing/InMemorySeatLockService.js';
 import { InMemoryEventCpfQuotaRepository } from '@/modules/ticketing/application/testing/InMemoryEventCpfQuotaRepository.js';
 import { InMemoryOrderRepository } from '@/modules/ticketing/application/testing/InMemoryOrderRepository.js';
+import { InMemoryTicketRepository } from '@/modules/ticketing/application/testing/InMemoryTicketRepository.js';
+import { FakeTotpSecretProtector } from '@/modules/ticketing/application/testing/FakeTotpSecretProtector.js';
 import type { ITicketingCatalogPort } from '@/modules/ticketing/application/ports/ITicketingCatalogPort.js';
 import type { ITicketingIdentityPort } from '@/modules/ticketing/application/ports/ITicketingIdentityPort.js';
 import { createTicketingModuleWithDeps, type ITicketingModule } from '@/modules/ticketing/index.js';
@@ -20,10 +22,12 @@ export function makeInMemoryTicketingModule(
 ): ITicketingModule {
   return createTicketingModuleWithDeps({
     orderRepository: new InMemoryOrderRepository(),
+    ticketRepository: new InMemoryTicketRepository(),
     cpfQuotaRepository: new InMemoryEventCpfQuotaRepository(),
     catalogPort,
     identityPort,
     seatLockService: new InMemorySeatLockService(),
+    totpSecretProtector: new FakeTotpSecretProtector(),
     outboxRepository: new InMemoryOutboxRepository(),
     idempotencyStore: new InMemoryIdempotencyStore(),
     rateLimiter: new InMemoryRateLimiter(),

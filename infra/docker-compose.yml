@@ -65,6 +65,9 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-eventos_minio}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eventos_minio_dev}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-payment-webhook-secret-change-in-production}
+      MOCK_GATEWAY_URL: ${MOCK_GATEWAY_URL:-http://mock-gateway:4010}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210}
     ports:
       - '${MINIO_PORT:-9000}:9000'
       - '${MINIO_CONSOLE_PORT:-9001}:9001'
@@ -114,12 +117,19 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-in-production}
       CPF_HASH_PEPPER: ${CPF_HASH_PEPPER:-dev-cpf-pepper-change-in-production}
       CPF_ENCRYPTION_KEY: ${CPF_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@eventos.local}
       MINIO_ENDPOINT: http://minio:9000
       MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000}
       MINIO_REGION: ${MINIO_REGION:-us-east-1}
       MINIO_BUCKET: ${MINIO_BUCKET:-eventos-media}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-eventos_minio}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eventos_minio_dev}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-payment-webhook-secret-change-in-production}
+      MOCK_GATEWAY_URL: ${MOCK_GATEWAY_URL:-http://mock-gateway:4010}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210}
     volumes:
       - ../apps/api/src:/app/apps/api/src
       - ../apps/api/drizzle:/app/apps/api/drizzle
@@ -162,6 +172,10 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-in-production}
       CPF_HASH_PEPPER: ${CPF_HASH_PEPPER:-dev-cpf-pepper-change-in-production}
       CPF_ENCRYPTION_KEY: ${CPF_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@eventos.local}
     volumes:
       - ../apps/api/src:/app/apps/api/src
       - ../apps/api/drizzle:/app/apps/api/drizzle
@@ -174,6 +188,32 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+    networks:
+      - eventos-net
+
+  mock-gateway:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    profiles: ['api']
+    container_name: eventos-mock-gateway
+    command: ['pnpm', '--filter', '@eventos/api', 'mock-gateway:dev']
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      MOCK_GATEWAY_PORT: ${MOCK_GATEWAY_PORT:-4010}
+      MOCK_GATEWAY_WEBHOOK_URL: ${MOCK_GATEWAY_WEBHOOK_URL:-http://api:4000/webhooks/payments}
+      MOCK_GATEWAY_DELAY_MS: ${MOCK_GATEWAY_DELAY_MS:-1500}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-payment-webhook-secret-change-in-production}
+    volumes:
+      - ../apps/api/src:/app/apps/api/src
+      - ../apps/api/tsconfig.json:/app/apps/api/tsconfig.json
+    ports:
+      - '${MOCK_GATEWAY_PORT:-4010}:4010'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://localhost:4010/health']
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - eventos-net
 

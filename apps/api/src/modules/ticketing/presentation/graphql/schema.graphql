@@ -24,6 +24,13 @@ enum PricingTier {
   HALF
 }
 
+enum TicketStatus {
+  ACTIVE
+  CHECKED_IN
+  CANCELLED
+  CONFLICT_FLAGGED
+}
+
 type OrderItem {
   id: UUID!
   orderId: UUID!
@@ -50,6 +57,44 @@ type Order {
   items: [OrderItem!]!
 }
 
+type OrganizerOrder {
+  id: UUID!
+  eventId: UUID!
+  buyerId: UUID!
+  buyerName: String!
+  buyerCpfMasked: String!
+  status: OrderStatus!
+  fraudStatus: FraudStatus!
+  totalCents: Int!
+  expiresAt: DateTime!
+  remainingSeconds: Int!
+  paidAt: DateTime
+  cancelledAt: DateTime
+  createdAt: DateTime!
+  items: [OrderItem!]!
+}
+
+type Ticket {
+  id: UUID!
+  orderItemId: UUID!
+  eventId: UUID!
+  sectorId: UUID!
+  seatId: UUID
+  ownerId: UUID!
+  ownerName: String!
+  pricingTier: PricingTier!
+  status: TicketStatus!
+  transferVersion: Int!
+  checkedInAt: DateTime
+  checkedInGate: String
+  createdAt: DateTime!
+  eventTitle: String!
+  eventVenueName: String!
+  eventStartsAt: DateTime!
+  sectorName: String!
+  seatCode: String
+}
+
 input ReserveTicketItemInput {
   sectorId: UUID!
   seatId: UUID
@@ -64,6 +109,9 @@ input ReserveTicketsInput {
 extend type Query {
   myActiveReservation(eventId: UUID!): Order
   order(id: UUID!): Order
+  myOrders: [Order!]!
+  myTickets: [Ticket!]!
+  eventOrders(eventId: UUID!): [OrganizerOrder!]!
 }
 
 extend type Mutation {

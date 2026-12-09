@@ -161,3 +161,69 @@ export function releaseToSectorBatches(
       status: batch.status,
     }));
 }
+
+export function confirmSectorBatchesSale(
+  sectorId: string,
+  batches: readonly IBatchAllocationCandidate[],
+  qtyByBatchId: ReadonlyMap<string, number>,
+): IBatchMutationResult[] {
+  const ordered = batches
+    .filter((batch) => batch.sectorId === sectorId)
+    .map((batch) => ({ ...batch }))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const updates: IBatchMutationResult[] = [];
+  for (const batch of ordered) {
+    const qty = qtyByBatchId.get(batch.id) ?? 0;
+    if (qty <= 0) {
+      continue;
+    }
+    batch.reservedCount = Math.max(0, batch.reservedCount - qty);
+    batch.soldCount += qty;
+    if (batch.soldCount >= batch.capacity) {
+      batch.status = 'SOLD_OUT';
+    }
+    updates.push({
+      id: batch.id,
+      reservedCount: batch.reservedCount,
+      soldCount: batch.soldCount,
+      status: batch.status,
+    });
+  }
+  return updates;
+}
+
+export function refundSectorBatchesSale(
+  sectorId: string,
+  batches: readonly IBatchAllocationCandidate[],
+  qtyByBatchId: ReadonlyMap<string, number>,
+  now: Date,
+): IBatchMutationResult[] {
+  const ordered = batches
+    .filter((batch) => batch.sectorId === sectorId)
+    .map((batch) => ({ ...batch }))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const updates: IBatchMutationResult[] = [];
+  for (const batch of ordered) {
+    const qty = qtyByBatchId.get(batch.id) ?? 0;
+    if (qty <= 0) {
+      continue;
+    }
+    batch.soldCount = Math.max(0, batch.soldCount - qty);
+    if (
+      batch.status === 'SOLD_OUT' &&
+      batch.soldCount < batch.capacity &&
+      isBatchWithinWindow(batch, now)
+    ) {
+      batch.status = 'ACTIVE';
+    }
+    updates.push({
+      id: batch.id,
+      reservedCount: batch.reservedCount,
+      soldCount: batch.soldCount,
+      status: batch.status,
+    });
+  }
+  return updates;
+}

@@ -21,6 +21,11 @@ export class InMemoryEventRepository implements IEventRepository {
     return this.items.get(id) ?? null;
   }
 
+  public async findByIds(ids: readonly string[]): Promise<Event[]> {
+    const idSet = new Set(ids);
+    return Array.from(this.items.values()).filter((event) => idSet.has(event.id));
+  }
+
   public async findBySlug(slug: string): Promise<Event | null> {
     for (const event of this.items.values()) {
       if (event.slug.value === slug) {

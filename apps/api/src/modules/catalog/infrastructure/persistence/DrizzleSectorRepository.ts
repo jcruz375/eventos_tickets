@@ -48,6 +48,17 @@ export class DrizzleSectorRepository implements ISectorRepository {
     return row ? SectorMapper.toDomain(row) : null;
   }
 
+  public async findByIds(ids: readonly string[]): Promise<Sector[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select()
+      .from(sectors)
+      .where(inArray(sectors.id, [...ids]));
+    return rows.map(SectorMapper.toDomain);
+  }
+
   public async findByEventId(eventId: string, tx?: ITransactionContext): Promise<Sector[]> {
     const executor = resolveExecutor(this.db, tx);
     const rows = await executor

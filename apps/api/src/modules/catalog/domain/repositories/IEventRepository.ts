@@ -24,6 +24,7 @@ export interface IEventRepository {
   save(event: Event, tx?: ITransactionContext): Promise<void>;
   update(event: Event, tx?: ITransactionContext): Promise<void>;
   findById(id: string, tx?: ITransactionContext): Promise<Event | null>;
+  findByIds(ids: readonly string[]): Promise<Event[]>;
   findBySlug(slug: string, tx?: ITransactionContext): Promise<Event | null>;
   findPublicPaginated(params: IFindPublicEventsParams): Promise<IPaginatedEventsResult>;
   findByOrganizerPaginated(params: IFindOrganizerEventsParams): Promise<IPaginatedEventsResult>;

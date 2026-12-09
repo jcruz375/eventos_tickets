@@ -1,8 +1,18 @@
 import type { IResolvers } from '@graphql-tools/utils';
-import type { IOrderItemOutput, IOrderOutput } from '@/modules/ticketing/application/dtos/types.js';
+import type {
+  IOrderItemOutput,
+  IOrderOutput,
+  ITicketOutput,
+} from '@/modules/ticketing/application/dtos/types.js';
 import type { CancelReservationUseCase } from '@/modules/ticketing/application/use-cases/CancelReservationUseCase.js';
 import type { GetMyActiveReservationUseCase } from '@/modules/ticketing/application/use-cases/GetMyActiveReservationUseCase.js';
 import type { GetOrderByIdUseCase } from '@/modules/ticketing/application/use-cases/GetOrderByIdUseCase.js';
+import type {
+  IOrganizerOrderOutput,
+  ListEventOrdersUseCase,
+} from '@/modules/ticketing/application/use-cases/ListEventOrdersUseCase.js';
+import type { ListMyOrdersUseCase } from '@/modules/ticketing/application/use-cases/ListMyOrdersUseCase.js';
+import type { ListMyTicketsUseCase } from '@/modules/ticketing/application/use-cases/ListMyTicketsUseCase.js';
 import type { ReserveSeatsUseCase } from '@/modules/ticketing/application/use-cases/ReserveSeatsUseCase.js';
 import { RESERVATION_RATE_LIMIT } from '@/modules/ticketing/domain/constants.js';
 import {
@@ -16,13 +26,16 @@ import type { IIdempotencyStore } from '@/shared/application/IIdempotencyStore.j
 import type { IRateLimiter } from '@/shared/application/IRateLimiter.js';
 import { RateLimitExceededError } from '@/shared/domain/errors/RateLimitExceededError.js';
 import type { IGraphQLContext } from '@/shared/presentation/graphql/context.js';
-import { requireAuth } from '@/shared/presentation/graphql/guards.js';
+import { requireAuth, requireRole } from '@/shared/presentation/graphql/guards.js';
 
 export interface ITicketingResolverDeps {
   reserveSeats: ReserveSeatsUseCase;
   cancelReservation: CancelReservationUseCase;
   getMyActiveReservation: GetMyActiveReservationUseCase;
   getOrderById: GetOrderByIdUseCase;
+  listMyOrders: ListMyOrdersUseCase;
+  listMyTickets: ListMyTicketsUseCase;
+  listEventOrders: ListEventOrdersUseCase;
   idempotencyStore: IIdempotencyStore;
   rateLimiter: IRateLimiter;
 }
@@ -70,6 +83,53 @@ function toGraphQLOrder(order: IOrderOutput): IGraphQLOrder {
   };
 }
 
+interface IGraphQLOrganizerOrder extends IGraphQLOrder {
+  buyerName: string;
+  buyerCpfMasked: string;
+}
+
+function toGraphQLOrganizerOrder(order: IOrganizerOrderOutput): IGraphQLOrganizerOrder {
+  return {
+    ...toGraphQLOrder(order),
+    buyerName: order.buyerName,
+    buyerCpfMasked: order.buyerCpfMasked,
+  };
+}
+
+interface IGraphQLTicket {
+  id: string;
+  orderItemId: string;
+  eventId: string;
+  sectorId: string;
+  seatId: string | null;
+  ownerId: string;
+  ownerName: string;
+  pricingTier: ITicketOutput['pricingTier'];
+  status: ITicketOutput['status'];
+  transferVersion: number;
+  checkedInAt: string | null;
+  checkedInGate: string | null;
+  createdAt: string;
+}
+
+function toGraphQLTicket(ticket: ITicketOutput): IGraphQLTicket {
+  return {
+    id: ticket.id,
+    orderItemId: ticket.orderItemId,
+    eventId: ticket.eventId,
+    sectorId: ticket.sectorId,
+    seatId: ticket.seatId,
+    ownerId: ticket.ownerId,
+    ownerName: ticket.ownerName,
+    pricingTier: ticket.pricingTier,
+    status: ticket.status,
+    transferVersion: ticket.transferVersion,
+    checkedInAt: ticket.checkedInAt ? ticket.checkedInAt.toISOString() : null,
+    checkedInGate: ticket.checkedInGate,
+    createdAt: ticket.createdAt.toISOString(),
+  };
+}
+
 export function createTicketingResolvers(
   deps: ITicketingResolverDeps,
 ): IResolvers<unknown, IGraphQLContext> {
@@ -101,6 +161,83 @@ export function createTicketingResolvers(
           buyerId: user.userId,
         });
         return result ? toGraphQLOrder(result) : null;
+      },
+
+      myOrders: async (
+        _parent: unknown,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<IGraphQLOrder[]> => {
+        const user = requireAuth(context);
+        const orders = await deps.listMyOrders.execute(user.userId);
+        return orders.map(toGraphQLOrder);
+      },
+
+      myTickets: async (
+        _parent: unknown,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<IGraphQLTicket[]> => {
+        const user = requireAuth(context);
+        const tickets = await deps.listMyTickets.execute(user.userId);
+        return tickets.map(toGraphQLTicket);
+      },
+
+      eventOrders: async (
+        _parent: unknown,
+        args: { eventId: string },
+        context: IGraphQLContext,
+      ): Promise<IGraphQLOrganizerOrder[]> => {
+        const user = requireRole(context, ['ORGANIZER']);
+        const parsed = eventIdParamSchema.parse(args);
+        const orders = await deps.listEventOrders.execute(parsed.eventId, user.userId);
+        return orders.map(toGraphQLOrganizerOrder);
+      },
+    },
+
+    Ticket: {
+      eventTitle: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string> => {
+        const event = await context.loaders.catalog.eventById.load(parent.eventId);
+        return event?.title ?? 'Evento';
+      },
+      eventVenueName: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string> => {
+        const event = await context.loaders.catalog.eventById.load(parent.eventId);
+        return event?.venueName ?? '';
+      },
+      eventStartsAt: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string> => {
+        const event = await context.loaders.catalog.eventById.load(parent.eventId);
+        return event ? event.startsAt : parent.createdAt;
+      },
+      sectorName: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string> => {
+        const sector = await context.loaders.catalog.sectorById.load(parent.sectorId);
+        return sector?.name ?? 'Setor';
+      },
+      seatCode: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string | null> => {
+        if (!parent.seatId) {
+          return null;
+        }
+        const seat = await context.loaders.catalog.seatById.load(parent.seatId);
+        return seat?.code ?? null;
       },
     },
 

@@ -175,6 +175,30 @@ export class TicketBatch extends Entity<ITicketBatchProps> {
     this.props.reservedCount = Math.max(0, this.props.reservedCount - quantity);
   }
 
+  public confirmSale(quantity: number): void {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new InvalidBatchConfigError('A quantidade vendida deve ser um inteiro >= 1.');
+    }
+    if (this.props.reservedCount < quantity) {
+      throw new InvalidBatchConfigError('Quantidade reservada insuficiente para confirmar venda.');
+    }
+    this.props.reservedCount -= quantity;
+    this.props.soldCount += quantity;
+    if (this.props.soldCount >= this.props.capacity) {
+      this.props.status = 'SOLD_OUT';
+    }
+  }
+
+  public refundSale(quantity: number): void {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new InvalidBatchConfigError('A quantidade estornada deve ser um inteiro >= 1.');
+    }
+    this.props.soldCount = Math.max(0, this.props.soldCount - quantity);
+    if (this.props.status === 'SOLD_OUT' && this.props.soldCount < this.props.capacity) {
+      this.props.status = 'ACTIVE';
+    }
+  }
+
   public activate(): void {
     this.props.status = 'ACTIVE';
   }

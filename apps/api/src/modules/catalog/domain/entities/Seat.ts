@@ -75,6 +75,10 @@ export class Seat extends Entity<ISeatProps> {
     this.props.status = 'RESERVED';
   }
 
+  public markSold(): void {
+    this.props.status = 'SOLD';
+  }
+
   public releaseReservation(): void {
     if (!this.props.isBlocked) {
       this.props.status = 'AVAILABLE';

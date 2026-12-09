@@ -1,0 +1,11 @@
+mutation StartCheckout($input: StartCheckoutInput!) {
+  startCheckout(input: $input) {
+    ...PaymentFields
+  }
+}
+
+mutation CancelAndRefundOrder($input: CancelAndRefundOrderInput!) {
+  cancelAndRefundOrder(input: $input) {
+    ...OrderFields
+  }
+}

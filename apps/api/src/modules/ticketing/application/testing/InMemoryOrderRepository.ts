@@ -31,6 +31,18 @@ export class InMemoryOrderRepository implements IOrderRepository {
     return matching[0] ?? null;
   }
 
+  public async findByBuyerId(buyerId: string): Promise<Order[]> {
+    return Array.from(this.items.values())
+      .filter((order) => order.buyerId === buyerId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  public async findByEventId(eventId: string): Promise<Order[]> {
+    return Array.from(this.items.values())
+      .filter((order) => order.eventId === eventId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
   public async findExpiredReservationIds(now: Date, limit: number): Promise<string[]> {
     return Array.from(this.items.values())
       .filter((order) => order.status === 'RESERVED' && order.expiresAt.getTime() <= now.getTime())

@@ -264,6 +264,10 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
     router.push('/login');
   };
 
+  const handleProceedToCheckout = (orderId: string): void => {
+    router.push(`/checkout/${orderId}`);
+  };
+
   const sectorCards: ReactElement[] = event.sectors.map((sector) => {
     const batchRows: ReactElement[] = sector.batches.map((batch) => (
       <div key={batch.id} className={batchRowClassName}>
@@ -309,6 +313,7 @@ export function EventDetailView({ slug }: IEventDetailViewProps): ReactElement {
             onClearSelection={clearSelection}
             onReserve={handleReserve}
             onCancelReservation={handleCancelReservation}
+            onProceedToCheckout={handleProceedToCheckout}
             onReservationExpire={handleReservationExpire}
             onLoginRedirect={handleLoginRedirect}
           />

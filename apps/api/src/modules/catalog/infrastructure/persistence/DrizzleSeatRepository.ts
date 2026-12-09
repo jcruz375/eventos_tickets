@@ -36,6 +36,18 @@ export class DrizzleSeatRepository implements ISeatRepository {
     return rows.map(SeatMapper.toDomain);
   }
 
+  public async findByIds(ids: readonly string[]): Promise<Seat[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select()
+      .from(seats)
+      .where(inArray(seats.id, [...ids]))
+      .orderBy(asc(seats.rowLabel), asc(seats.colNumber));
+    return rows.map(SeatMapper.toDomain);
+  }
+
   public async findBySectorIds(sectorIds: readonly string[]): Promise<Seat[]> {
     if (sectorIds.length === 0) {
       return [];

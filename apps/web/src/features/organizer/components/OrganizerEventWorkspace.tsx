@@ -33,6 +33,7 @@ import { createBem } from '@/utils/bem';
 import { formatCurrencyCents } from '@/utils/format';
 import { BatchFormDialog } from './BatchFormDialog';
 import { EventForm, type IEventFormValues } from './EventForm';
+import { OrganizerOrdersPanel } from './OrganizerOrdersPanel';
 import styles from './OrganizerEventWorkspace.module.scss';
 import { SeatGridBuilder } from './SeatGridBuilder';
 import { SectorFormDialog } from './SectorFormDialog';
@@ -288,6 +289,11 @@ export function OrganizerEventWorkspace({ eventId }: IOrganizerEventWorkspacePro
       value: 'batches',
       label: 'Lotes',
       content: <div className={sectorListClassName}>{batchSectorCards}</div>,
+    },
+    {
+      value: 'orders',
+      label: 'Pedidos & Estornos',
+      content: <OrganizerOrdersPanel eventId={event.id} />,
     },
   ];
 

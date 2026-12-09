@@ -5,8 +5,10 @@ import { env, isAutoMigrate } from '@/shared/config/env.js';
 import { SystemClock } from '@/shared/infrastructure/clock/SystemClock.js';
 import { runMigrations } from '@/shared/infrastructure/database/migrate.js';
 import { logger } from '@/shared/infrastructure/logger/logger.js';
+import { SmtpEmailSender } from '@/shared/infrastructure/email/SmtpEmailSender.js';
 import { RabbitMqMessageBroker } from '@/shared/infrastructure/messaging/RabbitMqMessageBroker.js';
 import { BatchWindowSchedulerWorker } from '@/workers/BatchWindowSchedulerWorker.js';
+import { EmailNotificationConsumer } from '@/workers/EmailNotificationConsumer.js';
 import { OutboxRelayWorker } from '@/workers/OutboxRelayWorker.js';
 import { ReservationExpireConsumer } from '@/workers/ReservationExpireConsumer.js';
 import { ReservationSweeperWorker } from '@/workers/ReservationSweeperWorker.js';
@@ -56,13 +58,22 @@ async function bootstrapWorker(): Promise<void> {
     clock,
   );
   const batchScheduler = new BatchWindowSchedulerWorker(catalogModule.facade, workerLogger, clock);
+  const emailSender = new SmtpEmailSender({
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    from: env.SMTP_FROM,
+  });
+  const emailConsumer = new EmailNotificationConsumer(messageBroker, emailSender, workerLogger);
 
   await expireConsumer.register();
+  await emailConsumer.register();
   outboxRelay.start();
   sweeper.start();
   batchScheduler.start();
 
-  logger.info('eventos-worker running (outbox-relay, expire-consumer, sweeper, batch-scheduler)');
+  logger.info(
+    'eventos-worker running (outbox-relay, expire-consumer, email-consumer, sweeper, batch-scheduler)',
+  );
 
   let isShuttingDown = false;
   const shutdown = (): void => {

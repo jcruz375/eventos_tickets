@@ -42,4 +42,13 @@ export class EventCpfQuota {
   public releaseReservation(quantity: number): void {
     this._reservedCount = Math.max(0, this._reservedCount - quantity);
   }
+
+  public confirmSale(quantity: number): void {
+    this._reservedCount = Math.max(0, this._reservedCount - quantity);
+    this._ownedCount += quantity;
+  }
+
+  public refundOwned(quantity: number): void {
+    this._ownedCount = Math.max(0, this._ownedCount - quantity);
+  }
 }

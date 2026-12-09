@@ -1,14 +1,25 @@
 import type { IResolvers } from '@graphql-tools/utils';
+import type { IPaymentsTicketingPort } from '@/modules/payments/application/ports/IPaymentsTicketingPort.js';
 import type { ISeatLockService } from '@/modules/ticketing/application/ports/ISeatLockService.js';
 import type { ITicketingCatalogPort } from '@/modules/ticketing/application/ports/ITicketingCatalogPort.js';
 import type { ITicketingIdentityPort } from '@/modules/ticketing/application/ports/ITicketingIdentityPort.js';
+import type { ITotpSecretProtector } from '@/modules/ticketing/application/ports/ITotpSecretProtector.js';
 import { CancelReservationUseCase } from '@/modules/ticketing/application/use-cases/CancelReservationUseCase.js';
 import { GetMyActiveReservationUseCase } from '@/modules/ticketing/application/use-cases/GetMyActiveReservationUseCase.js';
 import { GetOrderByIdUseCase } from '@/modules/ticketing/application/use-cases/GetOrderByIdUseCase.js';
+import { IssueTicketsForOrderUseCase } from '@/modules/ticketing/application/use-cases/IssueTicketsForOrderUseCase.js';
+import { ListEventOrdersUseCase } from '@/modules/ticketing/application/use-cases/ListEventOrdersUseCase.js';
+import { ListMyOrdersUseCase } from '@/modules/ticketing/application/use-cases/ListMyOrdersUseCase.js';
+import { ListMyTicketsUseCase } from '@/modules/ticketing/application/use-cases/ListMyTicketsUseCase.js';
+import { RefundPaidOrderInventoryUseCase } from '@/modules/ticketing/application/use-cases/RefundPaidOrderInventoryUseCase.js';
 import { ReleaseExpiredReservationUseCase } from '@/modules/ticketing/application/use-cases/ReleaseExpiredReservationUseCase.js';
 import { ReserveSeatsUseCase } from '@/modules/ticketing/application/use-cases/ReserveSeatsUseCase.js';
+import { OrderCannotBeCancelledError } from '@/modules/ticketing/domain/errors/OrderCannotBeCancelledError.js';
+import { OrderNotFoundError } from '@/modules/ticketing/domain/errors/OrderNotFoundError.js';
+import { TicketCannotBeCancelledError } from '@/modules/ticketing/domain/errors/TicketCannotBeCancelledError.js';
 import type { IEventCpfQuotaRepository } from '@/modules/ticketing/domain/repositories/IEventCpfQuotaRepository.js';
 import type { IOrderRepository } from '@/modules/ticketing/domain/repositories/IOrderRepository.js';
+import type { ITicketRepository } from '@/modules/ticketing/domain/repositories/ITicketRepository.js';
 import { createTicketingResolvers } from '@/modules/ticketing/presentation/graphql/resolvers.js';
 import type { IClock } from '@/shared/application/IClock.js';
 import type { IIdempotencyStore } from '@/shared/application/IIdempotencyStore.js';
@@ -23,14 +34,21 @@ import { SystemClock } from '@/shared/infrastructure/clock/SystemClock.js';
 import { createDb, createDbPool } from '@/shared/infrastructure/database/db.js';
 import { DrizzleUnitOfWork } from '@/shared/infrastructure/database/DrizzleUnitOfWork.js';
 import { DrizzleOutboxRepository } from '@/shared/infrastructure/persistence/DrizzleOutboxRepository.js';
+import { DomainError } from '@/shared/domain/DomainError.js';
 import type { IGraphQLContext } from '@/shared/presentation/graphql/context.js';
 import { RedisSeatLockService } from './infrastructure/cache/RedisSeatLockService.js';
+import { AesTotpSecretProtector } from './infrastructure/crypto/AesTotpSecretProtector.js';
 import { DrizzleEventCpfQuotaRepository } from './infrastructure/persistence/DrizzleEventCpfQuotaRepository.js';
 import { DrizzleOrderRepository } from './infrastructure/persistence/DrizzleOrderRepository.js';
+import { DrizzleTicketRepository } from './infrastructure/persistence/DrizzleTicketRepository.js';
+
+export type ITicketingFacade = IPaymentsTicketingPort;
 
 export interface ITicketingModule {
+  facade: ITicketingFacade;
   resolvers: IResolvers<unknown, IGraphQLContext>;
   orderRepository: IOrderRepository;
+  ticketRepository: ITicketRepository;
   outboxRepository: IOutboxRepository;
   unitOfWork: IUnitOfWork;
   releaseExpiredReservation: ReleaseExpiredReservationUseCase;
@@ -39,10 +57,12 @@ export interface ITicketingModule {
 
 export interface ITicketingModuleDeps {
   orderRepository: IOrderRepository;
+  ticketRepository: ITicketRepository;
   cpfQuotaRepository: IEventCpfQuotaRepository;
   catalogPort: ITicketingCatalogPort;
   identityPort: ITicketingIdentityPort;
   seatLockService: ISeatLockService;
+  totpSecretProtector: ITotpSecretProtector;
   outboxRepository: IOutboxRepository;
   idempotencyStore: IIdempotencyStore;
   rateLimiter: IRateLimiter;
@@ -84,19 +104,112 @@ export function createTicketingModuleWithDeps(deps: ITicketingModuleDeps): ITick
   );
   const getMyActiveReservation = new GetMyActiveReservationUseCase(deps.orderRepository, clock);
   const getOrderById = new GetOrderByIdUseCase(deps.orderRepository, clock);
+  const listMyOrders = new ListMyOrdersUseCase(deps.orderRepository, clock);
+  const listMyTickets = new ListMyTicketsUseCase(deps.ticketRepository);
+  const listEventOrders = new ListEventOrdersUseCase(
+    deps.orderRepository,
+    deps.catalogPort,
+    deps.identityPort,
+    clock,
+  );
+  const issueTicketsForOrder = new IssueTicketsForOrderUseCase(
+    deps.orderRepository,
+    deps.ticketRepository,
+    deps.cpfQuotaRepository,
+    deps.catalogPort,
+    deps.identityPort,
+    deps.totpSecretProtector,
+    deps.outboxRepository,
+  );
+  const refundPaidOrderInventory = new RefundPaidOrderInventoryUseCase(
+    deps.orderRepository,
+    deps.ticketRepository,
+    deps.cpfQuotaRepository,
+    deps.catalogPort,
+    deps.identityPort,
+    deps.outboxRepository,
+  );
+
+  const facade: ITicketingFacade = {
+    getOrderForCheckout: async (orderId: string, buyerId: string) => {
+      const order = await deps.orderRepository.findById(orderId);
+      if (!order || order.buyerId !== buyerId) {
+        return null;
+      }
+      return {
+        id: order.id,
+        eventId: order.eventId,
+        buyerId: order.buyerId,
+        status: order.status,
+        totalCents: order.totalCents,
+        expiresAt: order.expiresAt,
+      };
+    },
+    confirmOrderPaymentAndIssueTickets: async (params, tx) =>
+      issueTicketsForOrder.executeInTransaction(params, tx),
+    releaseSeatLocks: async (seatIds, buyerId) => {
+      if (seatIds.length > 0) {
+        await deps.seatLockService.releaseSeats(seatIds, buyerId);
+      }
+    },
+    validateOrderForRefund: async ({ orderId, organizerId }) => {
+      const order = await deps.orderRepository.findById(orderId);
+      if (!order) {
+        throw new OrderNotFoundError(orderId);
+      }
+      const policy = await deps.catalogPort.findEventReservationPolicy(order.eventId);
+      if (!policy || policy.organizerId !== organizerId) {
+        class RefundForbiddenError extends DomainError {
+          public constructor() {
+            super(
+              'Apenas o organizador dono do evento pode estornar este pedido.',
+              'FORBIDDEN',
+              403,
+            );
+          }
+        }
+        throw new RefundForbiddenError();
+      }
+      if (order.status !== 'PAID') {
+        throw new OrderCannotBeCancelledError(order.id, order.status);
+      }
+      const tickets = await deps.ticketRepository.findByOrderItemIds(
+        order.items.map((item) => item.id),
+      );
+      for (const ticket of tickets) {
+        if (ticket.status !== 'ACTIVE') {
+          throw new TicketCannotBeCancelledError(ticket.id, ticket.status);
+        }
+      }
+      return {
+        orderId: order.id,
+        eventId: order.eventId,
+        buyerId: order.buyerId,
+        organizerId,
+        totalCents: order.totalCents,
+      };
+    },
+    executePaidOrderRefund: async (params, tx) =>
+      refundPaidOrderInventory.executeInTransaction(params, tx),
+  };
 
   const resolvers = createTicketingResolvers({
     reserveSeats,
     cancelReservation,
     getMyActiveReservation,
     getOrderById,
+    listMyOrders,
+    listMyTickets,
+    listEventOrders,
     idempotencyStore: deps.idempotencyStore,
     rateLimiter: deps.rateLimiter,
   });
 
   return {
+    facade,
     resolvers,
     orderRepository: deps.orderRepository,
+    ticketRepository: deps.ticketRepository,
     outboxRepository: deps.outboxRepository,
     unitOfWork: deps.unitOfWork,
     releaseExpiredReservation,
@@ -117,10 +230,12 @@ export function createTicketingModule(params: {
 
   return createTicketingModuleWithDeps({
     orderRepository: new DrizzleOrderRepository(db),
+    ticketRepository: new DrizzleTicketRepository(db),
     cpfQuotaRepository: new DrizzleEventCpfQuotaRepository(db),
     catalogPort: params.catalogPort,
     identityPort: params.identityPort,
     seatLockService: new RedisSeatLockService(redis),
+    totpSecretProtector: new AesTotpSecretProtector(env.TOTP_ENCRYPTION_KEY),
     outboxRepository: new DrizzleOutboxRepository(db),
     idempotencyStore: new RedisIdempotencyStore(redis),
     rateLimiter: new RedisRateLimiter(redis, clock),

@@ -25,6 +25,12 @@ export function TheHeader({ user, isLoading = false, onLogout }: ITheHeaderProps
     onLogout?.();
   };
 
+  const walletLink: ReactElement | null = user ? (
+    <Link href={HEADER_ROUTES.WALLET} className={linkClassName}>
+      {HEADER_LABELS.WALLET}
+    </Link>
+  ) : null;
+
   const organizerLink: ReactElement | null =
     user?.role === 'ORGANIZER' ? (
       <Link href={HEADER_ROUTES.ORGANIZER} className={linkClassName}>
@@ -68,6 +74,7 @@ export function TheHeader({ user, isLoading = false, onLogout }: ITheHeaderProps
           <Link href={HEADER_ROUTES.HOME} className={linkClassName}>
             {HEADER_LABELS.HOME}
           </Link>
+          {walletLink}
           {organizerLink}
         </nav>
         <div className={sessionClassName}>{sessionContent}</div>

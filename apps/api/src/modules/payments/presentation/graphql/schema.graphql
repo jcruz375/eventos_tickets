@@ -1,0 +1,58 @@
+enum PaymentMethod {
+  PIX
+  CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  FAILED
+  REFUNDED
+}
+
+type Payment {
+  id: UUID!
+  orderId: UUID!
+  method: PaymentMethod!
+  status: PaymentStatus!
+  amountCents: Int!
+  externalId: String
+  failureReason: String
+  pixCopyPaste: String
+  pixQrPayload: String
+  cardLast4: String
+  cardBrand: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+extend type Order {
+  payment: Payment
+}
+
+extend type OrganizerOrder {
+  payment: Payment
+}
+
+input StartCheckoutInput {
+  orderId: UUID!
+  method: PaymentMethod!
+  cardHolderName: String
+  cardLast4: String
+  cardBrand: String
+  simulateFailure: Boolean
+}
+
+input CancelAndRefundOrderInput {
+  orderId: UUID!
+  reason: String
+}
+
+extend type Query {
+  orderPayment(orderId: UUID!): Payment
+}
+
+extend type Mutation {
+  startCheckout(input: StartCheckoutInput!): Payment!
+  cancelAndRefundOrder(input: CancelAndRefundOrderInput!): Order!
+}
