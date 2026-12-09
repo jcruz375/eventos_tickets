@@ -67,6 +67,7 @@ export default function BuyerWalletScreen(): React.JSX.Element {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl refreshing={isFetching} onRefresh={handleRefresh} />}
     >
       <Text style={styles.title}>Minha Carteira</Text>

@@ -138,7 +138,11 @@ export default function BuyerEventDetailScreen(): React.JSX.Element {
   const ss = String(remainingSeconds % 60).padStart(2, '0');
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
+    >
       <Text style={styles.title}>{event.title}</Text>
       <Text style={styles.meta}>
         {event.venueName} · {new Date(event.startsAt).toLocaleString('pt-BR')}
