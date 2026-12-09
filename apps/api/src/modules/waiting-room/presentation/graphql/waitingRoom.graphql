@@ -1,0 +1,62 @@
+enum QueuePhase {
+  NOT_JOINED
+  WAITING_ROOM
+  IN_QUEUE
+  ADMITTED
+}
+
+type QueueAnnouncement {
+  id: UUID!
+  eventId: UUID!
+  authorId: UUID!
+  message: String!
+  createdAt: DateTime!
+}
+
+type QueueStatus {
+  eventId: UUID!
+  userId: UUID!
+  phase: QueuePhase!
+  position: Int
+  totalInQueue: Int!
+  etaSeconds: Int
+  queuePassToken: String
+  announcements: [QueueAnnouncement!]!
+}
+
+type SeatAvailabilityUpdate {
+  seatId: UUID!
+  status: String!
+}
+
+type SeatAvailabilityBatch {
+  eventId: UUID!
+  sectorId: UUID!
+  updates: [SeatAvailabilityUpdate!]!
+  updatedAt: DateTime!
+}
+
+type OrganizerLiveMetrics {
+  eventId: UUID!
+  salesPerMinute: Int!
+  queueSize: Int!
+  reservedStockCount: Int!
+  abandonmentRate: Float!
+  updatedAt: DateTime!
+}
+
+extend type Query {
+  queueStatus(eventId: UUID!): QueueStatus!
+  queueAnnouncements(eventId: UUID!): [QueueAnnouncement!]!
+}
+
+extend type Mutation {
+  joinWaitingRoom(eventId: UUID!): QueueStatus!
+  publishQueueAnnouncement(eventId: UUID!, message: String!): QueueAnnouncement!
+}
+
+extend type Subscription {
+  queueStatus(eventId: UUID!): QueueStatus!
+  seatAvailabilityUpdated(eventId: UUID!, sectorId: UUID!): SeatAvailabilityBatch!
+  organizerLiveMetrics(eventId: UUID!): OrganizerLiveMetrics!
+}
