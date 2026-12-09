@@ -1,6 +1,7 @@
 import { createCatalogModule } from '@/modules/catalog/index.js';
 import { createIdentityModule } from '@/modules/identity/index.js';
 import { createTicketingModule } from '@/modules/ticketing/index.js';
+import { createWaitingRoomModule } from '@/modules/waiting-room/index.js';
 import { env, isAutoMigrate } from '@/shared/config/env.js';
 import { SystemClock } from '@/shared/infrastructure/clock/SystemClock.js';
 import { runMigrations } from '@/shared/infrastructure/database/migrate.js';
@@ -10,6 +11,7 @@ import { RabbitMqMessageBroker } from '@/shared/infrastructure/messaging/RabbitM
 import { BatchWindowSchedulerWorker } from '@/workers/BatchWindowSchedulerWorker.js';
 import { EmailNotificationConsumer } from '@/workers/EmailNotificationConsumer.js';
 import { OutboxRelayWorker } from '@/workers/OutboxRelayWorker.js';
+import { QueueAdmissionWorker } from '@/workers/QueueAdmissionWorker.js';
 import { ReservationExpireConsumer } from '@/workers/ReservationExpireConsumer.js';
 import { ReservationSweeperWorker } from '@/workers/ReservationSweeperWorker.js';
 
@@ -25,6 +27,7 @@ async function bootstrapWorker(): Promise<void> {
     catalogPort: catalogModule.facade,
     identityPort: identityModule.facade,
   });
+  const waitingRoomModule = createWaitingRoomModule();
 
   const messageBroker = new RabbitMqMessageBroker(env.RABBITMQ_URL);
   await messageBroker.connect();
@@ -64,12 +67,22 @@ async function bootstrapWorker(): Promise<void> {
     from: env.SMTP_FROM,
   });
   const emailConsumer = new EmailNotificationConsumer(messageBroker, emailSender, workerLogger);
+  const queueAdmission = new QueueAdmissionWorker(
+    waitingRoomModule.waitingRoomStore,
+    async () => [],
+    {
+      publishQueueUpdate: async () => undefined,
+    },
+    workerLogger,
+    clock,
+  );
 
   await expireConsumer.register();
   await emailConsumer.register();
   outboxRelay.start();
   sweeper.start();
   batchScheduler.start();
+  queueAdmission.start();
 
   logger.info(
     'eventos-worker running (outbox-relay, expire-consumer, email-consumer, sweeper, batch-scheduler)',
@@ -84,9 +97,11 @@ async function bootstrapWorker(): Promise<void> {
     outboxRelay.stop();
     sweeper.stop();
     batchScheduler.stop();
+    queueAdmission.stop();
 
     Promise.all([
       messageBroker.close(),
+      waitingRoomModule.dispose(),
       ticketingModule.dispose(),
       catalogModule.dispose(),
       identityModule.dispose(),
