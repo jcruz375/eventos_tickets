@@ -152,8 +152,8 @@ const CANCEL_RESERVATION_MUTATION = gql`
 `;
 
 const CREATE_PAYMENT_MUTATION = gql`
-  mutation MobileCreatePayment($input: CreatePaymentInput!) {
-    createPayment(input: $input) {
+  mutation MobileStartCheckout($input: StartCheckoutInput!) {
+    startCheckout(input: $input) {
       id
       orderId
       method
@@ -299,12 +299,12 @@ export function useCreatePaymentMutation() {
       const headers = {
         'idempotency-key': `mobile-pay-${orderId}-${method}`,
       };
-      const res = await mobileGraphQLClient.execute<{ createPayment: IMobilePaymentResult }>(
+      const res = await mobileGraphQLClient.execute<{ startCheckout: IMobilePaymentResult }>(
         CREATE_PAYMENT_MUTATION as unknown as Parameters<typeof mobileGraphQLClient.execute>[0],
         { input: { orderId, method } },
         headers,
       );
-      return res.createPayment;
+      return res.startCheckout;
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['mobile', 'myTickets'] });
