@@ -58,7 +58,7 @@ export interface IMobilePaymentResult {
 
 const PUBLISHED_EVENTS_QUERY = gql`
   query MobilePublishedEvents {
-    publishedEvents(page: 1, limit: 20) {
+    events(page: 1, limit: 20) {
       items {
         id
         title
@@ -74,7 +74,7 @@ const PUBLISHED_EVENTS_QUERY = gql`
 
 const EVENT_BY_SLUG_QUERY = gql`
   query MobileEventBySlug($slug: String!) {
-    eventBySlug(slug: $slug) {
+    event(slug: $slug) {
       id
       title
       slug
@@ -177,9 +177,9 @@ export function usePublishedEventsQuery() {
     queryKey: ['mobile', 'publishedEvents'],
     queryFn: async () => {
       const res = await mobileGraphQLClient.request<{
-        publishedEvents: { items: IMobileEventSummary[] };
+        events: { items: IMobileEventSummary[] };
       }>(PUBLISHED_EVENTS_QUERY);
-      return res.publishedEvents.items;
+      return res.events.items;
     },
   });
 }
@@ -189,11 +189,11 @@ export function useEventDetailQuery(slug: string) {
     queryKey: ['mobile', 'event', slug],
     enabled: Boolean(slug),
     queryFn: async () => {
-      const res = await mobileGraphQLClient.request<{ eventBySlug: IMobileEventDetail | null }>(
+      const res = await mobileGraphQLClient.request<{ event: IMobileEventDetail | null }>(
         EVENT_BY_SLUG_QUERY,
         { slug },
       );
-      return res.eventBySlug;
+      return res.event;
     },
   });
 }
