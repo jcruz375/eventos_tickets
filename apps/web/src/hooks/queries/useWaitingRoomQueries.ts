@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, type UseMutationResult } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { IOrganizerLiveMetricsData } from '@/components/organisms/OrganizerLiveDashboard';
 import { GRAPHQL_ENDPOINT, webGraphQLClient } from '@/lib/graphql/client';
@@ -87,7 +87,11 @@ const ORGANIZER_LIVE_METRICS_SUBSCRIPTION = `
   }
 `;
 
-export function useJoinWaitingRoomMutation() {
+export function useJoinWaitingRoomMutation(): UseMutationResult<
+  IQueueStatusPayload,
+  Error,
+  string
+> {
   return useMutation({
     mutationFn: async (eventId: string): Promise<IQueueStatusPayload> => {
       const response = await webGraphQLClient.request<{ joinWaitingRoom: IQueueStatusPayload }>(
@@ -128,7 +132,11 @@ export function useQueueStatusSubscription(eventId: string | undefined, enabled:
   }, [eventId, enabled]);
 }
 
-export function usePublishQueueAnnouncementMutation() {
+export function usePublishQueueAnnouncementMutation(): UseMutationResult<
+  IQueueAnnouncementItem,
+  Error,
+  { eventId: string; message: string }
+> {
   return useMutation({
     mutationFn: async (input: {
       eventId: string;
