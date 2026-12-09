@@ -195,6 +195,52 @@ export function createTicketingResolvers(
       },
     },
 
+    Ticket: {
+      eventTitle: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string> => {
+        const event = await context.loaders.catalog.eventById.load(parent.eventId);
+        return event?.title ?? 'Evento';
+      },
+      eventVenueName: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string> => {
+        const event = await context.loaders.catalog.eventById.load(parent.eventId);
+        return event?.venueName ?? '';
+      },
+      eventStartsAt: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string> => {
+        const event = await context.loaders.catalog.eventById.load(parent.eventId);
+        return event ? event.startsAt : parent.createdAt;
+      },
+      sectorName: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string> => {
+        const sector = await context.loaders.catalog.sectorById.load(parent.sectorId);
+        return sector?.name ?? 'Setor';
+      },
+      seatCode: async (
+        parent: IGraphQLTicket,
+        _args: unknown,
+        context: IGraphQLContext,
+      ): Promise<string | null> => {
+        if (!parent.seatId) {
+          return null;
+        }
+        const seat = await context.loaders.catalog.seatById.load(parent.seatId);
+        return seat?.code ?? null;
+      },
+    },
+
     Mutation: {
       reserveTickets: async (
         _parent: unknown,

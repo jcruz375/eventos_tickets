@@ -79,7 +79,7 @@ export class ProcessPaymentWebhookUseCase {
     });
 
     if (releaseSeatIds.length > 0 && releaseBuyerId) {
-      await this.ticketingPort.releaseSeatLocks(releaseSeatIds, releaseBuyerId);
+      await this.ticketingPort.releaseSeatLocks(releaseSeatIds, result.orderId);
     }
 
     return result;

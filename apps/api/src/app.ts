@@ -3,6 +3,7 @@ import express, { type Express, type Request, type Response } from 'express';
 import { createYoga } from 'graphql-yoga';
 import { createCatalogModule, type ICatalogModule } from '@/modules/catalog/index.js';
 import { createIdentityModule, type IIdentityModule } from '@/modules/identity/index.js';
+import { createPaymentsModule, type IPaymentsModule } from '@/modules/payments/index.js';
 import { createTicketingModule, type ITicketingModule } from '@/modules/ticketing/index.js';
 import { env } from '@/shared/config/env.js';
 import {
@@ -25,6 +26,7 @@ export interface ICreateAppOptions {
   identityModule?: IIdentityModule;
   catalogModule?: ICatalogModule;
   ticketingModule?: ITicketingModule;
+  paymentsModule?: IPaymentsModule;
   disableIntrospection?: boolean;
   maxQueryDepth?: number;
   maxQueryAliases?: number;
@@ -40,6 +42,11 @@ export function createApp(options: ICreateAppOptions = {}): Express {
     createTicketingModule({
       catalogPort: catalogModule.facade,
       identityPort: identityModule.facade,
+    });
+  const paymentsModule =
+    options.paymentsModule ??
+    createPaymentsModule({
+      ticketingPort: ticketingModule.facade,
     });
   const cookieJar: TCookieJar = new WeakMap();
 
@@ -67,6 +74,7 @@ export function createApp(options: ICreateAppOptions = {}): Express {
   });
 
   app.use('/uploads', catalogModule.uploadsRouter);
+  app.use('/webhooks', paymentsModule.webhooksRouter);
 
   const disableIntrospection = options.disableIntrospection ?? env.NODE_ENV === 'production';
 
@@ -76,6 +84,7 @@ export function createApp(options: ICreateAppOptions = {}): Express {
         identityModule.resolvers,
         catalogModule.resolvers,
         ticketingModule.resolvers,
+        paymentsModule.resolvers,
       ],
     }),
     graphqlEndpoint: '/graphql',
@@ -94,6 +103,7 @@ export function createApp(options: ICreateAppOptions = {}): Express {
         request,
         accessTokenVerifier: identityModule.facade,
         catalogFacade: catalogModule.facade,
+        paymentsFacade: paymentsModule.facade,
         cookieJar,
       }),
   });

@@ -4,6 +4,7 @@ import type { Server } from 'node:http';
 import { createApp } from '@/app.js';
 import { makeInMemoryCatalogModule } from '@/modules/catalog/application/testing/makeInMemoryCatalogModule.js';
 import { makeInMemoryIdentityModule } from '@/modules/identity/application/testing/makeInMemoryIdentityModule.js';
+import { makeInMemoryPaymentsModule } from '@/modules/payments/application/testing/makeInMemoryPaymentsModule.js';
 import { makeInMemoryTicketingModule } from '@/modules/ticketing/application/testing/makeInMemoryTicketingModule.js';
 
 interface IHealthResponse {
@@ -25,10 +26,15 @@ describe('API smoke checks', () => {
   beforeAll(async () => {
     const identityModule = makeInMemoryIdentityModule();
     const catalogModule = makeInMemoryCatalogModule(identityModule.facade);
+    const ticketingModule = makeInMemoryTicketingModule(
+      catalogModule.facade,
+      identityModule.facade,
+    );
     const app = createApp({
       identityModule,
       catalogModule,
-      ticketingModule: makeInMemoryTicketingModule(catalogModule.facade, identityModule.facade),
+      ticketingModule,
+      paymentsModule: makeInMemoryPaymentsModule(ticketingModule.facade),
     });
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
