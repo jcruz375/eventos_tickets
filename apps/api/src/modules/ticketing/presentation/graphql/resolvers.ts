@@ -269,6 +269,7 @@ export function createTicketingResolvers(
               eventId: parsed.eventId,
               buyerId: user.userId,
               idempotencyKey: context.idempotencyKey,
+              queuePassToken: context.queuePassToken,
               items: parsed.items.map((item) => ({
                 sectorId: item.sectorId,
                 seatId: item.seatId ?? null,

@@ -19,6 +19,7 @@ export interface IReserveSeatsInput {
   eventId: string;
   buyerId: string;
   idempotencyKey?: string | null;
+  queuePassToken?: string | null;
   items: readonly IReserveTicketItemInput[];
 }
 
