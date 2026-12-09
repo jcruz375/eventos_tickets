@@ -171,4 +171,39 @@ export class Order extends Entity<IOrderProps> {
       },
     });
   }
+
+  public markPaid(now: Date): void {
+    if (this.props.status !== 'RESERVED') {
+      throw new OrderCannotBeCancelledError(this.id, this.props.status);
+    }
+    this.props.status = 'PAID';
+    this.props.paidAt = now;
+    for (const item of this.props.items) {
+      item.markSold();
+    }
+  }
+
+  public refund(now: Date, reason?: string | null): void {
+    if (this.props.status !== 'PAID') {
+      throw new OrderCannotBeCancelledError(this.id, this.props.status);
+    }
+    this.props.status = 'REFUNDED';
+    this.props.cancelledAt = now;
+    for (const item of this.props.items) {
+      item.cancel();
+    }
+    this.addDomainEvent({
+      eventType: 'order.refunded',
+      aggregateType: 'Order',
+      aggregateId: this.id,
+      occurredAt: now,
+      payload: {
+        orderId: this.id,
+        eventId: this.props.eventId,
+        buyerId: this.props.buyerId,
+        totalCents: this.props.totalCents,
+        reason: reason ?? null,
+      },
+    });
+  }
 }

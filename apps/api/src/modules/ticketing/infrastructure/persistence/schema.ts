@@ -86,9 +86,45 @@ export const eventCpfQuotas = pgTable(
   ],
 );
 
+export const tickets = pgTable(
+  'tickets',
+  {
+    id: uuid('id').primaryKey(),
+    orderItemId: uuid('order_item_id')
+      .notNull()
+      .unique()
+      .references(() => orderItems.id, { onDelete: 'restrict' }),
+    eventId: uuid('event_id').notNull(),
+    sectorId: uuid('sector_id').notNull(),
+    seatId: uuid('seat_id'),
+    ownerId: uuid('owner_id').notNull(),
+    ownerCpfHash: text('owner_cpf_hash').notNull(),
+    ownerName: text('owner_name').notNull(),
+    pricingTier: text('pricing_tier').notNull(),
+    status: text('status').notNull(),
+    totpSecretEncrypted: text('totp_secret_encrypted').notNull(),
+    transferVersion: integer('transfer_version').notNull().default(1),
+    checkedInAt: timestamp('checked_in_at', { withTimezone: true }),
+    checkedInGate: text('checked_in_gate'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_tickets_owner_id').on(table.ownerId),
+    index('idx_tickets_event_id').on(table.eventId),
+    check('chk_tickets_pricing_tier', sql`${table.pricingTier} IN ('FULL', 'HALF')`),
+    check(
+      'chk_tickets_status',
+      sql`${table.status} IN ('ACTIVE', 'CHECKED_IN', 'CANCELLED', 'CONFLICT_FLAGGED')`,
+    ),
+    check('chk_tickets_transfer_version', sql`${table.transferVersion} >= 1`),
+  ],
+);
+
 export type TOrderRow = typeof orders.$inferSelect;
 export type TNewOrderRow = typeof orders.$inferInsert;
 export type TOrderItemRow = typeof orderItems.$inferSelect;
 export type TNewOrderItemRow = typeof orderItems.$inferInsert;
 export type TEventCpfQuotaRow = typeof eventCpfQuotas.$inferSelect;
 export type TNewEventCpfQuotaRow = typeof eventCpfQuotas.$inferInsert;
+export type TTicketRow = typeof tickets.$inferSelect;
+export type TNewTicketRow = typeof tickets.$inferInsert;

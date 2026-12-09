@@ -14,6 +14,8 @@ import type { IUserIdentitySummary } from '@/modules/identity/index.js';
 import { InMemorySeatLockService } from '@/modules/ticketing/application/testing/InMemorySeatLockService.js';
 import { InMemoryEventCpfQuotaRepository } from '@/modules/ticketing/application/testing/InMemoryEventCpfQuotaRepository.js';
 import { InMemoryOrderRepository } from '@/modules/ticketing/application/testing/InMemoryOrderRepository.js';
+import { InMemoryTicketRepository } from '@/modules/ticketing/application/testing/InMemoryTicketRepository.js';
+import { FakeTotpSecretProtector } from '@/modules/ticketing/application/testing/FakeTotpSecretProtector.js';
 import type { ITicketingIdentityPort } from '@/modules/ticketing/application/ports/ITicketingIdentityPort.js';
 import { CancelReservationUseCase } from '@/modules/ticketing/application/use-cases/CancelReservationUseCase.js';
 import { GetMyActiveReservationUseCase } from '@/modules/ticketing/application/use-cases/GetMyActiveReservationUseCase.js';
@@ -69,6 +71,8 @@ export interface ITicketingHarness {
   seatRepository: InMemorySeatRepository;
   batchRepository: InMemoryTicketBatchRepository;
   orderRepository: InMemoryOrderRepository;
+  ticketRepository: InMemoryTicketRepository;
+  totpSecretProtector: FakeTotpSecretProtector;
   cpfQuotaRepository: InMemoryEventCpfQuotaRepository;
   outboxRepository: InMemoryOutboxRepository;
   seatLockService: InMemorySeatLockService;
@@ -106,6 +110,8 @@ export function makeTicketingHarness(): ITicketingHarness {
   const seatRepository = new InMemorySeatRepository();
   const batchRepository = new InMemoryTicketBatchRepository();
   const orderRepository = new InMemoryOrderRepository();
+  const ticketRepository = new InMemoryTicketRepository();
+  const totpSecretProtector = new FakeTotpSecretProtector();
   const cpfQuotaRepository = new InMemoryEventCpfQuotaRepository();
   const outboxRepository = new InMemoryOutboxRepository();
   const seatLockService = new InMemorySeatLockService(clock);
@@ -129,10 +135,12 @@ export function makeTicketingHarness(): ITicketingHarness {
 
   const ticketingModule = createTicketingModuleWithDeps({
     orderRepository,
+    ticketRepository,
     cpfQuotaRepository,
     catalogPort: catalogModule.facade,
     identityPort,
     seatLockService,
+    totpSecretProtector,
     outboxRepository,
     idempotencyStore,
     rateLimiter,
@@ -291,6 +299,8 @@ export function makeTicketingHarness(): ITicketingHarness {
     seatRepository,
     batchRepository,
     orderRepository,
+    ticketRepository,
+    totpSecretProtector,
     cpfQuotaRepository,
     outboxRepository,
     seatLockService,

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lte } from 'drizzle-orm';
 import type { Order } from '@/modules/ticketing/domain/entities/Order.js';
 import type { IOrderRepository } from '@/modules/ticketing/domain/repositories/IOrderRepository.js';
 import { OrderMapper } from './OrderMapper.js';
@@ -76,6 +76,44 @@ export class DrizzleOrderRepository implements IOrderRepository {
       .where(eq(orderItems.orderId, orderRow.id))
       .for('update');
     return OrderMapper.toDomain(orderRow, itemRows);
+  }
+
+  public async findByBuyerId(buyerId: string): Promise<Order[]> {
+    const orderRows = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.buyerId, buyerId))
+      .orderBy(desc(orders.createdAt));
+    return this.hydrateOrders(orderRows);
+  }
+
+  public async findByEventId(eventId: string): Promise<Order[]> {
+    const orderRows = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.eventId, eventId))
+      .orderBy(desc(orders.createdAt));
+    return this.hydrateOrders(orderRows);
+  }
+
+  private async hydrateOrders(orderRows: (typeof orders.$inferSelect)[]): Promise<Order[]> {
+    if (orderRows.length === 0) {
+      return [];
+    }
+    const orderIds = orderRows.map((o) => o.id);
+    const allItems = await this.db
+      .select()
+      .from(orderItems)
+      .where(inArray(orderItems.orderId, orderIds));
+
+    const itemsByOrderId = new Map<string, (typeof orderItems.$inferSelect)[]>();
+    for (const item of allItems) {
+      const list = itemsByOrderId.get(item.orderId) ?? [];
+      list.push(item);
+      itemsByOrderId.set(item.orderId, list);
+    }
+
+    return orderRows.map((row) => OrderMapper.toDomain(row, itemsByOrderId.get(row.id) ?? []));
   }
 
   public async findActiveByEventAndBuyer(eventId: string, buyerId: string): Promise<Order | null> {

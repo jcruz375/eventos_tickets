@@ -84,6 +84,10 @@ export class OrderItem extends Entity<IOrderItemProps> {
     this.props.status = 'EXPIRED';
   }
 
+  public markSold(): void {
+    this.props.status = 'SOLD';
+  }
+
   public cancel(): void {
     this.props.status = 'CANCELLED';
   }

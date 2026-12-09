@@ -3,9 +3,11 @@ import type {
   TOrderItemStatus,
   TOrderStatus,
   TPricingTier,
+  TTicketStatus,
 } from '@/modules/ticketing/domain/constants.js';
 import type { Order } from '@/modules/ticketing/domain/entities/Order.js';
 import type { OrderItem } from '@/modules/ticketing/domain/entities/OrderItem.js';
+import type { Ticket } from '@/modules/ticketing/domain/entities/Ticket.js';
 
 export interface IReserveTicketItemInput {
   sectorId: string;
@@ -91,5 +93,39 @@ export function toOrderOutput(order: Order, now: Date): IOrderOutput {
     cancelledAt: order.cancelledAt,
     createdAt: order.createdAt,
     items: order.items.map(toOrderItemOutput),
+  };
+}
+
+export interface ITicketOutput {
+  id: string;
+  orderItemId: string;
+  eventId: string;
+  sectorId: string;
+  seatId: string | null;
+  ownerId: string;
+  ownerName: string;
+  pricingTier: TPricingTier;
+  status: TTicketStatus;
+  transferVersion: number;
+  checkedInAt: Date | null;
+  checkedInGate: string | null;
+  createdAt: Date;
+}
+
+export function toTicketOutput(ticket: Ticket): ITicketOutput {
+  return {
+    id: ticket.id,
+    orderItemId: ticket.orderItemId,
+    eventId: ticket.eventId,
+    sectorId: ticket.sectorId,
+    seatId: ticket.seatId,
+    ownerId: ticket.ownerId,
+    ownerName: ticket.ownerName,
+    pricingTier: ticket.pricingTier,
+    status: ticket.status,
+    transferVersion: ticket.transferVersion,
+    checkedInAt: ticket.checkedInAt,
+    checkedInGate: ticket.checkedInGate,
+    createdAt: ticket.createdAt,
   };
 }

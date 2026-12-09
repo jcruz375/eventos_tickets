@@ -1,0 +1,9 @@
+import type { Ticket } from '@/modules/ticketing/domain/entities/Ticket.js';
+import type { ITransactionContext } from '@/shared/application/IUnitOfWork.js';
+
+export interface ITicketRepository {
+  saveMany(tickets: readonly Ticket[], tx?: ITransactionContext): Promise<void>;
+  updateMany(tickets: readonly Ticket[], tx?: ITransactionContext): Promise<void>;
+  findByOrderItemIds(orderItemIds: readonly string[], tx?: ITransactionContext): Promise<Ticket[]>;
+  findByOwnerId(ownerId: string): Promise<Ticket[]>;
+}
