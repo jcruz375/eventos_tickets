@@ -182,7 +182,7 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ### Pendências (requerem ação local)
 
-- [ ] Plugar `WaitingRoomPanel` (`/events/[slug]`, SSE `queueStatus`, header `x-queue-pass`) e `OrganizerLiveDashboard` (`/organizer/events/[id]`, SSE `organizerLiveMetrics`, `publishQueueAnnouncement`) nas rotas do Next.js.
+- [x] Plugar `WaitingRoomPanel` (`/events/[slug]`, SSE `queueStatus`, header `x-queue-pass`) e `OrganizerLiveDashboard` (`/organizer/events/[id]`, SSE `organizerLiveMetrics`, `publishQueueAnnouncement`) nas rotas do Next.js.
 - [ ] Subir infraestrutura Docker `core` + `api` (`pnpm docker:api:up`) e aplicar migration `0004_waiting_room_announcements.sql` (`pnpm db:migrate`).
 - [ ] Rodar `@eventos/graphql` codegen contra o schema atualizado.
 - [ ] Validar SSE multi-instância (2 réplicas da API via Redis Pub/Sub) e fluxo ponta a ponta no navegador e no Expo Mobile.
