@@ -1,0 +1,13 @@
+export const QUEUE_PHASE = {
+  WAITING_ROOM: 'WAITING_ROOM',
+  IN_QUEUE: 'IN_QUEUE',
+  ADMITTED: 'ADMITTED',
+  NOT_JOINED: 'NOT_JOINED',
+} as const;
+
+export type TQueuePhase = (typeof QUEUE_PHASE)[keyof typeof QUEUE_PHASE];
+
+export const QUEUE_PASS_TTL_SECONDS = 900;
+export const WAITING_ROOM_LOCK_TTL_SECONDS = 30;
+export const QUEUE_ADMISSION_INTERVAL_MS = 1000;
+export const DEFAULT_ADMISSION_RATE_PER_SECOND = 5;
