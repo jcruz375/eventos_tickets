@@ -96,28 +96,63 @@ export function createWaitingRoomResolvers(
           context: IGraphQLContext,
         ): AsyncGenerator<{ queueStatus: IQueueStatusOutput }> {
           const user = requireAuth(context);
-          const initial = await deps.getQueueStatus.execute({
+          let latestStatus = await deps.getQueueStatus.execute({
             eventId: args.eventId,
             userId: user.userId,
           });
-          yield { queueStatus: initial };
+          yield { queueStatus: latestStatus };
 
-          const channel = `queue:status:${args.eventId}:${user.userId}`;
-          const iterator = deps.pubSub
-            .subscribe<IQueueStatusOutput>(channel)
+          const statusChannel = `queue:status:${args.eventId}:${user.userId}`;
+          const announcementChannel = `queue:announcement:${args.eventId}`;
+          const statusIter = deps.pubSub
+            .subscribe<IQueueStatusOutput>(statusChannel)
             [Symbol.asyncIterator]();
+          const announcementIter = deps.pubSub
+            .subscribe<IQueueAnnouncementOutput>(announcementChannel)
+            [Symbol.asyncIterator]();
+
           try {
+            let nextStatus = statusIter.next();
+            let nextAnnouncement = announcementIter.next();
+
             while (true) {
-              const next = await iterator.next();
-              if (next.done) {
-                break;
+              const winner = await Promise.race([
+                nextStatus.then((res) => ({ kind: 'status' as const, res })),
+                nextAnnouncement.then((res) => ({ kind: 'announcement' as const, res })),
+              ]);
+
+              if (winner.kind === 'status') {
+                if (winner.res.done) {
+                  break;
+                }
+                const incoming = winner.res.value;
+                latestStatus = {
+                  ...incoming,
+                  announcements:
+                    incoming.announcements.length > 0
+                      ? incoming.announcements
+                      : latestStatus.announcements,
+                };
+                yield { queueStatus: latestStatus };
+                nextStatus = statusIter.next();
+              } else {
+                if (winner.res.done) {
+                  break;
+                }
+                const announcement = winner.res.value;
+                latestStatus = {
+                  ...latestStatus,
+                  announcements: [announcement, ...latestStatus.announcements].slice(0, 20),
+                };
+                yield { queueStatus: latestStatus };
+                nextAnnouncement = announcementIter.next();
               }
-              yield { queueStatus: next.value };
             }
           } finally {
-            if (iterator.return) {
-              await iterator.return();
-            }
+            await Promise.all([
+              statusIter.return ? statusIter.return() : Promise.resolve(),
+              announcementIter.return ? announcementIter.return() : Promise.resolve(),
+            ]);
           }
         },
       },

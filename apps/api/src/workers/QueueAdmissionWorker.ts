@@ -112,6 +112,19 @@ export class QueueAdmissionWorker {
         await this.waitingRoomStore.clearWaitingRoomMembers(eventId);
         await this.waitingRoomStore.markQueueOpened(eventId, shuffled.length);
 
+        for (const entry of entries) {
+          await this.publisher.publishQueueUpdate(eventId, entry.userId, {
+            eventId,
+            userId: entry.userId,
+            phase: QUEUE_PHASE.IN_QUEUE,
+            position: entry.score,
+            totalInQueue: shuffled.length,
+            etaSeconds: Math.max(1, Math.ceil(entry.score / DEFAULT_ADMISSION_RATE_PER_SECOND)),
+            queuePassToken: null,
+            announcements: [],
+          });
+        }
+
         this.logger.info(
           { eventId, seededCount: shuffled.length },
           'Waiting room opened and shuffled into virtual queue',
@@ -143,6 +156,7 @@ export class QueueAdmissionWorker {
         totalInQueue: remainingQueueSize,
         etaSeconds: 0,
         queuePassToken: token,
+        announcements: [],
       });
     }
   }

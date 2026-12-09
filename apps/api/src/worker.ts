@@ -78,9 +78,11 @@ async function bootstrapWorker(): Promise<void> {
   );
   const queueAdmission = new QueueAdmissionWorker(
     waitingRoomModule.waitingRoomStore,
-    async () => [],
+    () => catalogModule.facade.listPublishedEventsForQueue(),
     {
-      publishQueueUpdate: async () => undefined,
+      publishQueueUpdate: async (eventId, userId, payload) => {
+        await waitingRoomModule.pubSub.publish(`queue:status:${eventId}:${userId}`, payload);
+      },
     },
     workerLogger,
     clock,

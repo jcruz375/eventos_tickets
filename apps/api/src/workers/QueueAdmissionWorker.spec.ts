@@ -49,8 +49,10 @@ describe('QueueAdmissionWorker', () => {
     expect(await store.isQueueOpened('evt-1')).toBe(true);
     expect(await store.getActiveBuyersCount('evt-1')).toBe(2);
     expect(await store.getQueueSize('evt-1')).toBe(1);
-    expect(published).toHaveLength(2);
-    expect(published[0]?.payload.phase).toBe(QUEUE_PHASE.ADMITTED);
-    expect(typeof published[0]?.payload.queuePassToken).toBe('string');
+    const inQueueEvents = published.filter((item) => item.payload.phase === QUEUE_PHASE.IN_QUEUE);
+    const admittedEvents = published.filter((item) => item.payload.phase === QUEUE_PHASE.ADMITTED);
+    expect(inQueueEvents).toHaveLength(3);
+    expect(admittedEvents).toHaveLength(2);
+    expect(typeof admittedEvents[0]?.payload.queuePassToken).toBe('string');
   });
 });
