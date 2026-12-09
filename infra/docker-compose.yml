@@ -129,7 +129,6 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-eventos_minio_dev}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-payment-webhook-secret-change-in-production}
       MOCK_GATEWAY_URL: ${MOCK_GATEWAY_URL:-http://mock-gateway:4010}
-      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210}
     volumes:
       - ../apps/api/src:/app/apps/api/src
       - ../apps/api/drizzle:/app/apps/api/drizzle
