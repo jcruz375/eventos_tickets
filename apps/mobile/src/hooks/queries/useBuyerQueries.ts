@@ -65,7 +65,6 @@ const PUBLISHED_EVENTS_QUERY = gql`
         slug
         venueName
         startsAt
-        coverUrl
         status
       }
     }
@@ -81,7 +80,6 @@ const EVENT_BY_SLUG_QUERY = gql`
       description
       venueName
       startsAt
-      coverUrl
       status
       maxTicketsPerCpf
       transferCutoffHours
