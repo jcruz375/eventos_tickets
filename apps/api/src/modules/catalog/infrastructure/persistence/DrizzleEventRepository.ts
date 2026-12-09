@@ -53,6 +53,17 @@ export class DrizzleEventRepository implements IEventRepository {
     return row ? EventMapper.toDomain(row) : null;
   }
 
+  public async findByIds(ids: readonly string[]): Promise<Event[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select()
+      .from(events)
+      .where(inArray(events.id, [...ids]));
+    return rows.map(EventMapper.toDomain);
+  }
+
   public async findBySlug(slug: string, tx?: ITransactionContext): Promise<Event | null> {
     const executor = resolveExecutor(this.db, tx);
     const rows = await executor.select().from(events).where(eq(events.slug, slug)).limit(1);

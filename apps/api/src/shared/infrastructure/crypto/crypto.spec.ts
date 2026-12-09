@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { decryptAes256Gcm, encryptAes256Gcm } from '@/shared/infrastructure/crypto/aesGcm.js';
-import { hashCpf, hashToken } from '@/shared/infrastructure/crypto/hmac.js';
+import {
+  hashCpf,
+  hashToken,
+  signWebhookPayload,
+  verifyWebhookSignature,
+} from '@/shared/infrastructure/crypto/hmac.js';
 
 const KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
@@ -36,5 +41,20 @@ describe('hmac', () => {
 
   it('hashToken returns sha256 hex', () => {
     expect(hashToken('abc')).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('signs and verifies webhook payloads with timingSafeEqual', () => {
+    const payload = JSON.stringify({ externalId: 'gw_123', status: 'APPROVED' });
+    const signature = signWebhookPayload(payload, 'super-secret-key-123');
+
+    expect(signature).toMatch(/^sha256=[0-9a-f]{64}$/);
+    expect(verifyWebhookSignature(payload, signature, 'super-secret-key-123')).toBe(true);
+    expect(verifyWebhookSignature(Buffer.from(payload), signature, 'super-secret-key-123')).toBe(
+      true,
+    );
+    expect(verifyWebhookSignature(payload, undefined, 'super-secret-key-123')).toBe(false);
+    expect(verifyWebhookSignature(payload, 'invalid-prefix', 'super-secret-key-123')).toBe(false);
+    expect(verifyWebhookSignature(payload, `${signature}00`, 'super-secret-key-123')).toBe(false);
+    expect(verifyWebhookSignature(payload, signature, 'wrong-secret-key-123')).toBe(false);
   });
 });

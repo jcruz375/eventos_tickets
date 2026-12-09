@@ -13,6 +13,19 @@ export class InMemorySeatRepository implements ISeatRepository {
     return [...(this.itemsBySector.get(sectorId) ?? [])];
   }
 
+  public async findByIds(ids: readonly string[]): Promise<Seat[]> {
+    const idSet = new Set(ids);
+    const result: Seat[] = [];
+    for (const sectorSeats of this.itemsBySector.values()) {
+      for (const seat of sectorSeats) {
+        if (idSet.has(seat.id)) {
+          result.push(seat);
+        }
+      }
+    }
+    return result;
+  }
+
   public async findBySectorIds(sectorIds: readonly string[]): Promise<Seat[]> {
     const result: Seat[] = [];
     for (const sectorId of sectorIds) {
@@ -46,6 +59,8 @@ export class InMemorySeatRepository implements ISeatRepository {
         }
         if (status === 'RESERVED') {
           seat.reserve();
+        } else if (status === 'SOLD') {
+          seat.markSold();
         } else if (status === 'AVAILABLE') {
           seat.releaseReservation();
         }

@@ -38,6 +38,21 @@ const envSchema = z.object({
   MINIO_BUCKET: z.string().default('eventos-media'),
   MINIO_ROOT_USER: z.string().default('eventos_minio'),
   MINIO_ROOT_PASSWORD: z.string().default('eventos_minio_dev'),
+  PAYMENT_WEBHOOK_SECRET: z
+    .string()
+    .min(MIN_SECRET_LENGTH)
+    .default('dev-payment-webhook-secret-change-in-production'),
+  MOCK_GATEWAY_URL: z.string().default('http://localhost:4010'),
+  MOCK_GATEWAY_PORT: z.coerce.number().int().positive().default(4010),
+  MOCK_GATEWAY_WEBHOOK_URL: z.string().default('http://localhost:4000/webhooks/payments'),
+  MOCK_GATEWAY_DELAY_MS: z.coerce.number().int().nonnegative().default(1500),
+  TOTP_ENCRYPTION_KEY: z
+    .string()
+    .regex(HEX_KEY_PATTERN)
+    .default('fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210'),
+  SMTP_HOST: z.string().default('localhost'),
+  SMTP_PORT: z.coerce.number().int().positive().default(1025),
+  SMTP_FROM: z.string().default('no-reply@eventos.local'),
 });
 
 export type TEnv = z.infer<typeof envSchema>;

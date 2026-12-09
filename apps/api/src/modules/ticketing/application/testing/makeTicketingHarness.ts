@@ -192,6 +192,7 @@ export function makeTicketingHarness(): ITicketingHarness {
     const summary: IUserIdentitySummary = {
       id: user.id,
       name: user.name,
+      email: user.email.value,
       cpfHash: user.cpfHash,
       cpfMasked: user.cpfMasked,
     };

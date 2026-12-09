@@ -203,7 +203,13 @@ describe('ticketing concurrency & outbox (Postgres + Redis reais)', () => {
         if (!u) {
           return null;
         }
-        return { id: u.id, name: u.name, cpfHash: u.cpfHash, cpfMasked: u.cpfMasked };
+        return {
+          id: u.id,
+          name: u.name,
+          email: u.email.value,
+          cpfHash: u.cpfHash,
+          cpfMasked: u.cpfMasked,
+        };
       },
     };
 

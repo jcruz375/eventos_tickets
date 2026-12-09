@@ -20,6 +20,11 @@ export class InMemorySectorRepository implements ISectorRepository {
     return this.items.get(id) ?? null;
   }
 
+  public async findByIds(ids: readonly string[]): Promise<Sector[]> {
+    const idSet = new Set(ids);
+    return Array.from(this.items.values()).filter((sector) => idSet.has(sector.id));
+  }
+
   public async findByEventId(eventId: string): Promise<Sector[]> {
     return Array.from(this.items.values())
       .filter((sector) => sector.eventId === eventId)
