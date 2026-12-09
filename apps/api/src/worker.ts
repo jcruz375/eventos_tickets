@@ -75,6 +75,12 @@ async function bootstrapWorker(): Promise<void> {
     monitoringModule.liveMetricsStore,
     waitingRoomModule.pubSub,
     workerLogger,
+    async (eventId, buyerId) => {
+      await Promise.all([
+        waitingRoomModule.waitingRoomStore.removeActiveBuyer(eventId, buyerId),
+        waitingRoomModule.waitingRoomStore.revokeQueuePass(eventId, buyerId),
+      ]);
+    },
   );
   const queueAdmission = new QueueAdmissionWorker(
     waitingRoomModule.waitingRoomStore,

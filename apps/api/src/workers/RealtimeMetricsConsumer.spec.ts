@@ -8,10 +8,17 @@ describe('RealtimeMetricsConsumer', () => {
   it('updates live metrics projections and publishes to organizerLiveMetrics channel', async () => {
     const store = new InMemoryLiveMetricsStore();
     const pubSub = new InMemoryPubSub();
-    const consumer = new RealtimeMetricsConsumer({} as never, store, pubSub, {
-      info: vi.fn(),
-      warn: vi.fn(),
-    });
+    const onBuyerCompleted = vi.fn(async () => undefined);
+    const consumer = new RealtimeMetricsConsumer(
+      {} as never,
+      store,
+      pubSub,
+      {
+        info: vi.fn(),
+        warn: vi.fn(),
+      },
+      onBuyerCompleted,
+    );
 
     const iterator = pubSub.subscribe('metrics:live:evt-1')[Symbol.asyncIterator]();
 
@@ -24,9 +31,11 @@ describe('RealtimeMetricsConsumer', () => {
 
     await consumer.handleEvent(ROUTING_KEYS.TICKET_ISSUED, {
       eventId: 'evt-1',
+      buyerId: 'buyer-1',
       quantity: 2,
     });
     const second = await iterator.next();
+    expect(onBuyerCompleted).toHaveBeenCalledWith('evt-1', 'buyer-1');
     expect(second.value).toMatchObject({
       eventId: 'evt-1',
       reservedStockCount: 1,

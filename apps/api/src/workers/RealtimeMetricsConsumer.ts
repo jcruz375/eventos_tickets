@@ -14,6 +14,7 @@ export class RealtimeMetricsConsumer {
     private readonly metricsStore: ILiveMetricsStore,
     private readonly pubSub: IPubSub,
     private readonly logger: IRealtimeMetricsLogger,
+    private readonly onBuyerCompleted?: (eventId: string, buyerId: string) => Promise<void>,
   ) {}
 
   public async register(): Promise<void> {
@@ -40,10 +41,20 @@ export class RealtimeMetricsConsumer {
         await this.metricsStore.incrementReservedStock(eventId, -quantity);
         await this.metricsStore.recordAbandonment(eventId, 1);
         break;
-      case ROUTING_KEYS.TICKET_ISSUED:
+      case ROUTING_KEYS.TICKET_ISSUED: {
         await this.metricsStore.incrementReservedStock(eventId, -quantity);
         await this.metricsStore.recordSale(eventId, quantity);
+        const buyerId =
+          typeof payload.buyerId === 'string'
+            ? payload.buyerId
+            : typeof payload.ownerId === 'string'
+              ? payload.ownerId
+              : null;
+        if (buyerId && this.onBuyerCompleted) {
+          await this.onBuyerCompleted(eventId, buyerId);
+        }
         break;
+      }
       case ROUTING_KEYS.ORDER_REFUNDED:
         await this.metricsStore.recordAbandonment(eventId, 1);
         break;
