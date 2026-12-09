@@ -30,6 +30,9 @@ export class DrizzleTicketRepository implements ITicketRepository {
       await executor
         .update(tickets)
         .set({
+          ownerId: ticket.ownerId,
+          ownerCpfHash: ticket.ownerCpfHash,
+          ownerName: ticket.ownerName,
           status: ticket.status,
           totpSecretEncrypted: ticket.totpSecretEncrypted,
           transferVersion: ticket.transferVersion,
