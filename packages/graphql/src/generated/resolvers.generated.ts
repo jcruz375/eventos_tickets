@@ -198,9 +198,11 @@ export type Mutation = {
   deleteSector: Scalars['Boolean']['output'];
   deleteTicketBatch: Scalars['Boolean']['output'];
   generateSectorSeats: Sector;
+  joinWaitingRoom: QueueStatus;
   login: AuthPayload;
   logout: Scalars['Boolean']['output'];
   publishEvent: Event;
+  publishQueueAnnouncement: QueueAnnouncement;
   refreshSession: AuthPayload;
   register: AuthPayload;
   reserveTickets: Order;
@@ -252,6 +254,11 @@ export type MutationGenerateSectorSeatsArgs = {
 };
 
 
+export type MutationJoinWaitingRoomArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+
 export type MutationLoginArgs = {
   input: LoginInput;
 };
@@ -264,6 +271,12 @@ export type MutationLogoutArgs = {
 
 export type MutationPublishEventArgs = {
   id: Scalars['UUID']['input'];
+};
+
+
+export type MutationPublishQueueAnnouncementArgs = {
+  eventId: Scalars['UUID']['input'];
+  message: Scalars['String']['input'];
 };
 
 
@@ -348,6 +361,16 @@ export enum OrderStatus {
   Reserved = 'RESERVED'
 }
 
+export type OrganizerLiveMetrics = {
+  __typename?: 'OrganizerLiveMetrics';
+  abandonmentRate: Scalars['Float']['output'];
+  eventId: Scalars['UUID']['output'];
+  queueSize: Scalars['Int']['output'];
+  reservedStockCount: Scalars['Int']['output'];
+  salesPerMinute: Scalars['Int']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
 export type OrganizerOrder = {
   __typename?: 'OrganizerOrder';
   buyerCpfMasked: Scalars['String']['output'];
@@ -415,6 +438,8 @@ export type Query = {
   myTickets: Array<Ticket>;
   order?: Maybe<Order>;
   orderPayment?: Maybe<Payment>;
+  queueAnnouncements: Array<QueueAnnouncement>;
+  queueStatus: QueueStatus;
 };
 
 
@@ -460,6 +485,44 @@ export type QueryOrderPaymentArgs = {
   orderId: Scalars['UUID']['input'];
 };
 
+
+export type QueryQueueAnnouncementsArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+
+export type QueryQueueStatusArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+export type QueueAnnouncement = {
+  __typename?: 'QueueAnnouncement';
+  authorId: Scalars['UUID']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  eventId: Scalars['UUID']['output'];
+  id: Scalars['UUID']['output'];
+  message: Scalars['String']['output'];
+};
+
+export enum QueuePhase {
+  Admitted = 'ADMITTED',
+  InQueue = 'IN_QUEUE',
+  NotJoined = 'NOT_JOINED',
+  WaitingRoom = 'WAITING_ROOM'
+}
+
+export type QueueStatus = {
+  __typename?: 'QueueStatus';
+  announcements: Array<QueueAnnouncement>;
+  etaSeconds?: Maybe<Scalars['Int']['output']>;
+  eventId: Scalars['UUID']['output'];
+  phase: QueuePhase;
+  position?: Maybe<Scalars['Int']['output']>;
+  queuePassToken?: Maybe<Scalars['String']['output']>;
+  totalInQueue: Scalars['Int']['output'];
+  userId: Scalars['UUID']['output'];
+};
+
 export type RefreshSessionInput = {
   refreshToken?: InputMaybe<Scalars['String']['input']>;
 };
@@ -492,6 +555,20 @@ export type Seat = {
   rowLabel: Scalars['String']['output'];
   sectorId: Scalars['UUID']['output'];
   status: SeatStatus;
+};
+
+export type SeatAvailabilityBatch = {
+  __typename?: 'SeatAvailabilityBatch';
+  eventId: Scalars['UUID']['output'];
+  sectorId: Scalars['UUID']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  updates: Array<SeatAvailabilityUpdate>;
+};
+
+export type SeatAvailabilityUpdate = {
+  __typename?: 'SeatAvailabilityUpdate';
+  seatId: Scalars['UUID']['output'];
+  status: Scalars['String']['output'];
 };
 
 export enum SeatStatus {
@@ -553,6 +630,25 @@ export type StartCheckoutInput = {
 export type Subscription = {
   __typename?: 'Subscription';
   _empty?: Maybe<Scalars['Boolean']['output']>;
+  organizerLiveMetrics: OrganizerLiveMetrics;
+  queueStatus: QueueStatus;
+  seatAvailabilityUpdated: SeatAvailabilityBatch;
+};
+
+
+export type SubscriptionOrganizerLiveMetricsArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+
+export type SubscriptionQueueStatusArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+
+export type SubscriptionSeatAvailabilityUpdatedArgs = {
+  eventId: Scalars['UUID']['input'];
+  sectorId: Scalars['UUID']['input'];
 };
 
 export type SvgShape = {
@@ -771,17 +867,23 @@ export type ResolversTypes = {
   OrderItem: ResolverTypeWrapper<OrderItem>;
   OrderItemStatus: OrderItemStatus;
   OrderStatus: OrderStatus;
+  OrganizerLiveMetrics: ResolverTypeWrapper<OrganizerLiveMetrics>;
   OrganizerOrder: ResolverTypeWrapper<OrganizerOrder>;
   Payment: ResolverTypeWrapper<Payment>;
   PaymentMethod: PaymentMethod;
   PaymentStatus: PaymentStatus;
   PricingTier: PricingTier;
   Query: ResolverTypeWrapper<{}>;
+  QueueAnnouncement: ResolverTypeWrapper<QueueAnnouncement>;
+  QueuePhase: QueuePhase;
+  QueueStatus: ResolverTypeWrapper<QueueStatus>;
   RefreshSessionInput: RefreshSessionInput;
   RegisterInput: RegisterInput;
   ReserveTicketItemInput: ReserveTicketItemInput;
   ReserveTicketsInput: ReserveTicketsInput;
   Seat: ResolverTypeWrapper<Seat>;
+  SeatAvailabilityBatch: ResolverTypeWrapper<SeatAvailabilityBatch>;
+  SeatAvailabilityUpdate: ResolverTypeWrapper<SeatAvailabilityUpdate>;
   SeatStatus: SeatStatus;
   Sector: ResolverTypeWrapper<Sector>;
   SectorAvailabilityStatus: SectorAvailabilityStatus;
@@ -831,14 +933,19 @@ export type ResolversParentTypes = {
   Mutation: {};
   Order: Order;
   OrderItem: OrderItem;
+  OrganizerLiveMetrics: OrganizerLiveMetrics;
   OrganizerOrder: OrganizerOrder;
   Payment: Payment;
   Query: {};
+  QueueAnnouncement: QueueAnnouncement;
+  QueueStatus: QueueStatus;
   RefreshSessionInput: RefreshSessionInput;
   RegisterInput: RegisterInput;
   ReserveTicketItemInput: ReserveTicketItemInput;
   ReserveTicketsInput: ReserveTicketsInput;
   Seat: Seat;
+  SeatAvailabilityBatch: SeatAvailabilityBatch;
+  SeatAvailabilityUpdate: SeatAvailabilityUpdate;
   Sector: Sector;
   SectorAvailabilitySummary: SectorAvailabilitySummary;
   StartCheckoutInput: StartCheckoutInput;
@@ -948,9 +1055,11 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
   deleteSector?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteSectorArgs, 'id'>>;
   deleteTicketBatch?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteTicketBatchArgs, 'id'>>;
   generateSectorSeats?: Resolver<ResolversTypes['Sector'], ParentType, ContextType, RequireFields<MutationGenerateSectorSeatsArgs, 'gridConfig' | 'sectorId'>>;
+  joinWaitingRoom?: Resolver<ResolversTypes['QueueStatus'], ParentType, ContextType, RequireFields<MutationJoinWaitingRoomArgs, 'eventId'>>;
   login?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'input'>>;
   logout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, Partial<MutationLogoutArgs>>;
   publishEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationPublishEventArgs, 'id'>>;
+  publishQueueAnnouncement?: Resolver<ResolversTypes['QueueAnnouncement'], ParentType, ContextType, RequireFields<MutationPublishQueueAnnouncementArgs, 'eventId' | 'message'>>;
   refreshSession?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, Partial<MutationRefreshSessionArgs>>;
   register?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterArgs, 'input'>>;
   reserveTickets?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationReserveTicketsArgs, 'input'>>;
@@ -986,6 +1095,16 @@ export type OrderItemResolvers<ContextType = any, ParentType extends ResolversPa
   sectorId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['OrderItemStatus'], ParentType, ContextType>;
   unitPriceCents?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type OrganizerLiveMetricsResolvers<ContextType = any, ParentType extends ResolversParentTypes['OrganizerLiveMetrics'] = ResolversParentTypes['OrganizerLiveMetrics']> = {
+  abandonmentRate?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  queueSize?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  reservedStockCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  salesPerMinute?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
@@ -1038,6 +1157,29 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
   myTickets?: Resolver<Array<ResolversTypes['Ticket']>, ParentType, ContextType>;
   order?: Resolver<Maybe<ResolversTypes['Order']>, ParentType, ContextType, RequireFields<QueryOrderArgs, 'id'>>;
   orderPayment?: Resolver<Maybe<ResolversTypes['Payment']>, ParentType, ContextType, RequireFields<QueryOrderPaymentArgs, 'orderId'>>;
+  queueAnnouncements?: Resolver<Array<ResolversTypes['QueueAnnouncement']>, ParentType, ContextType, RequireFields<QueryQueueAnnouncementsArgs, 'eventId'>>;
+  queueStatus?: Resolver<ResolversTypes['QueueStatus'], ParentType, ContextType, RequireFields<QueryQueueStatusArgs, 'eventId'>>;
+};
+
+export type QueueAnnouncementResolvers<ContextType = any, ParentType extends ResolversParentTypes['QueueAnnouncement'] = ResolversParentTypes['QueueAnnouncement']> = {
+  authorId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  message?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type QueueStatusResolvers<ContextType = any, ParentType extends ResolversParentTypes['QueueStatus'] = ResolversParentTypes['QueueStatus']> = {
+  announcements?: Resolver<Array<ResolversTypes['QueueAnnouncement']>, ParentType, ContextType>;
+  etaSeconds?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  phase?: Resolver<ResolversTypes['QueuePhase'], ParentType, ContextType>;
+  position?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+  queuePassToken?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  totalInQueue?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  userId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
 export type SeatResolvers<ContextType = any, ParentType extends ResolversParentTypes['Seat'] = ResolversParentTypes['Seat']> = {
@@ -1048,6 +1190,20 @@ export type SeatResolvers<ContextType = any, ParentType extends ResolversParentT
   rowLabel?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   sectorId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['SeatStatus'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type SeatAvailabilityBatchResolvers<ContextType = any, ParentType extends ResolversParentTypes['SeatAvailabilityBatch'] = ResolversParentTypes['SeatAvailabilityBatch']> = {
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  sectorId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  updatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  updates?: Resolver<Array<ResolversTypes['SeatAvailabilityUpdate']>, ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type SeatAvailabilityUpdateResolvers<ContextType = any, ParentType extends ResolversParentTypes['SeatAvailabilityUpdate'] = ResolversParentTypes['SeatAvailabilityUpdate']> = {
+  seatId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
@@ -1082,6 +1238,9 @@ export type SectorAvailabilitySummaryResolvers<ContextType = any, ParentType ext
 
 export type SubscriptionResolvers<ContextType = any, ParentType extends ResolversParentTypes['Subscription'] = ResolversParentTypes['Subscription']> = {
   _empty?: SubscriptionResolver<Maybe<ResolversTypes['Boolean']>, "_empty", ParentType, ContextType>;
+  organizerLiveMetrics?: SubscriptionResolver<ResolversTypes['OrganizerLiveMetrics'], "organizerLiveMetrics", ParentType, ContextType, RequireFields<SubscriptionOrganizerLiveMetricsArgs, 'eventId'>>;
+  queueStatus?: SubscriptionResolver<ResolversTypes['QueueStatus'], "queueStatus", ParentType, ContextType, RequireFields<SubscriptionQueueStatusArgs, 'eventId'>>;
+  seatAvailabilityUpdated?: SubscriptionResolver<ResolversTypes['SeatAvailabilityBatch'], "seatAvailabilityUpdated", ParentType, ContextType, RequireFields<SubscriptionSeatAvailabilityUpdatedArgs, 'eventId' | 'sectorId'>>;
 };
 
 export type SvgShapeResolvers<ContextType = any, ParentType extends ResolversParentTypes['SvgShape'] = ResolversParentTypes['SvgShape']> = {
@@ -1150,10 +1309,15 @@ export type Resolvers<ContextType = any> = {
   Mutation?: MutationResolvers<ContextType>;
   Order?: OrderResolvers<ContextType>;
   OrderItem?: OrderItemResolvers<ContextType>;
+  OrganizerLiveMetrics?: OrganizerLiveMetricsResolvers<ContextType>;
   OrganizerOrder?: OrganizerOrderResolvers<ContextType>;
   Payment?: PaymentResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
+  QueueAnnouncement?: QueueAnnouncementResolvers<ContextType>;
+  QueueStatus?: QueueStatusResolvers<ContextType>;
   Seat?: SeatResolvers<ContextType>;
+  SeatAvailabilityBatch?: SeatAvailabilityBatchResolvers<ContextType>;
+  SeatAvailabilityUpdate?: SeatAvailabilityUpdateResolvers<ContextType>;
   Sector?: SectorResolvers<ContextType>;
   SectorAvailabilitySummary?: SectorAvailabilitySummaryResolvers<ContextType>;
   Subscription?: SubscriptionResolvers<ContextType>;

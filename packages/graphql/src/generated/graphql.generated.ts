@@ -197,9 +197,11 @@ export type Mutation = {
   deleteSector: Scalars['Boolean']['output'];
   deleteTicketBatch: Scalars['Boolean']['output'];
   generateSectorSeats: Sector;
+  joinWaitingRoom: QueueStatus;
   login: AuthPayload;
   logout: Scalars['Boolean']['output'];
   publishEvent: Event;
+  publishQueueAnnouncement: QueueAnnouncement;
   refreshSession: AuthPayload;
   register: AuthPayload;
   reserveTickets: Order;
@@ -251,6 +253,11 @@ export type MutationGenerateSectorSeatsArgs = {
 };
 
 
+export type MutationJoinWaitingRoomArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+
 export type MutationLoginArgs = {
   input: LoginInput;
 };
@@ -263,6 +270,12 @@ export type MutationLogoutArgs = {
 
 export type MutationPublishEventArgs = {
   id: Scalars['UUID']['input'];
+};
+
+
+export type MutationPublishQueueAnnouncementArgs = {
+  eventId: Scalars['UUID']['input'];
+  message: Scalars['String']['input'];
 };
 
 
@@ -347,6 +360,16 @@ export enum OrderStatus {
   Reserved = 'RESERVED'
 }
 
+export type OrganizerLiveMetrics = {
+  __typename?: 'OrganizerLiveMetrics';
+  abandonmentRate: Scalars['Float']['output'];
+  eventId: Scalars['UUID']['output'];
+  queueSize: Scalars['Int']['output'];
+  reservedStockCount: Scalars['Int']['output'];
+  salesPerMinute: Scalars['Int']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
 export type OrganizerOrder = {
   __typename?: 'OrganizerOrder';
   buyerCpfMasked: Scalars['String']['output'];
@@ -414,6 +437,8 @@ export type Query = {
   myTickets: Array<Ticket>;
   order?: Maybe<Order>;
   orderPayment?: Maybe<Payment>;
+  queueAnnouncements: Array<QueueAnnouncement>;
+  queueStatus: QueueStatus;
 };
 
 
@@ -459,6 +484,44 @@ export type QueryOrderPaymentArgs = {
   orderId: Scalars['UUID']['input'];
 };
 
+
+export type QueryQueueAnnouncementsArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+
+export type QueryQueueStatusArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+export type QueueAnnouncement = {
+  __typename?: 'QueueAnnouncement';
+  authorId: Scalars['UUID']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  eventId: Scalars['UUID']['output'];
+  id: Scalars['UUID']['output'];
+  message: Scalars['String']['output'];
+};
+
+export enum QueuePhase {
+  Admitted = 'ADMITTED',
+  InQueue = 'IN_QUEUE',
+  NotJoined = 'NOT_JOINED',
+  WaitingRoom = 'WAITING_ROOM'
+}
+
+export type QueueStatus = {
+  __typename?: 'QueueStatus';
+  announcements: Array<QueueAnnouncement>;
+  etaSeconds?: Maybe<Scalars['Int']['output']>;
+  eventId: Scalars['UUID']['output'];
+  phase: QueuePhase;
+  position?: Maybe<Scalars['Int']['output']>;
+  queuePassToken?: Maybe<Scalars['String']['output']>;
+  totalInQueue: Scalars['Int']['output'];
+  userId: Scalars['UUID']['output'];
+};
+
 export type RefreshSessionInput = {
   refreshToken?: InputMaybe<Scalars['String']['input']>;
 };
@@ -491,6 +554,20 @@ export type Seat = {
   rowLabel: Scalars['String']['output'];
   sectorId: Scalars['UUID']['output'];
   status: SeatStatus;
+};
+
+export type SeatAvailabilityBatch = {
+  __typename?: 'SeatAvailabilityBatch';
+  eventId: Scalars['UUID']['output'];
+  sectorId: Scalars['UUID']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  updates: Array<SeatAvailabilityUpdate>;
+};
+
+export type SeatAvailabilityUpdate = {
+  __typename?: 'SeatAvailabilityUpdate';
+  seatId: Scalars['UUID']['output'];
+  status: Scalars['String']['output'];
 };
 
 export enum SeatStatus {
@@ -552,6 +629,25 @@ export type StartCheckoutInput = {
 export type Subscription = {
   __typename?: 'Subscription';
   _empty?: Maybe<Scalars['Boolean']['output']>;
+  organizerLiveMetrics: OrganizerLiveMetrics;
+  queueStatus: QueueStatus;
+  seatAvailabilityUpdated: SeatAvailabilityBatch;
+};
+
+
+export type SubscriptionOrganizerLiveMetricsArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+
+export type SubscriptionQueueStatusArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+
+export type SubscriptionSeatAvailabilityUpdatedArgs = {
+  eventId: Scalars['UUID']['input'];
+  sectorId: Scalars['UUID']['input'];
 };
 
 export type SvgShape = {
