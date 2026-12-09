@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
 export default function BuyerEventDetailScreen(): React.JSX.Element {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { data: event, isLoading } = useEventDetailQuery(slug ?? '');
+  const { data: event, isLoading, isError, error } = useEventDetailQuery(slug ?? '');
   const reserveMutation = useReserveTicketsMutation();
   const cancelMutation = useCancelReservationMutation();
 
@@ -125,6 +125,17 @@ export default function BuyerEventDetailScreen(): React.JSX.Element {
     }
     router.push({ pathname: '/(buyer)/checkout/[orderId]', params: { orderId: activeOrderId } });
   };
+
+  if (isError) {
+    return (
+      <View style={[styles.container, styles.content]}>
+        <BaseAlert
+          variant="error"
+          message={error instanceof Error ? error.message : 'Erro ao carregar evento.'}
+        />
+      </View>
+    );
+  }
 
   if (isLoading || !event) {
     return (

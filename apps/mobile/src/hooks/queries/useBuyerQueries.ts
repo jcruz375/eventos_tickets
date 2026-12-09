@@ -88,8 +88,13 @@ const EVENT_BY_SLUG_QUERY = gql`
         name
         kind
         capacity
-        availableCount
-        activeBatchPriceCents
+        availabilitySummary {
+          availableCount
+        }
+        batches {
+          priceCents
+          status
+        }
         seats {
           id
           code
@@ -187,11 +192,49 @@ export function useEventDetailQuery(slug: string) {
     queryKey: ['mobile', 'event', slug],
     enabled: Boolean(slug),
     queryFn: async () => {
-      const res = await mobileGraphQLClient.execute<{ event: IMobileEventDetail | null }>(
-        EVENT_BY_SLUG_QUERY as unknown as Parameters<typeof mobileGraphQLClient.execute>[0],
-        { slug },
-      );
-      return res.event;
+      const res = await mobileGraphQLClient.execute<{
+        event: {
+          id: string;
+          title: string;
+          slug: string;
+          description: string;
+          venueName: string;
+          startsAt: string;
+          status: string;
+          maxTicketsPerCpf: number;
+          transferCutoffHours: number;
+          sectors: Array<{
+            id: string;
+            name: string;
+            kind: 'GENERAL_ADMISSION' | 'SEATED';
+            capacity: number;
+            availabilitySummary?: { availableCount?: number } | null;
+            batches?: Array<{ priceCents: number; status: string }>;
+            seats: IMobileSeat[];
+          }>;
+        } | null;
+      }>(EVENT_BY_SLUG_QUERY as unknown as Parameters<typeof mobileGraphQLClient.execute>[0], {
+        slug,
+      });
+      if (!res.event) {
+        return null;
+      }
+      return {
+        ...res.event,
+        coverUrl: null,
+        sectors: res.event.sectors.map((s) => {
+          const activeBatch = s.batches?.find((b) => b.status === 'ACTIVE') ?? s.batches?.[0];
+          return {
+            id: s.id,
+            name: s.name,
+            kind: s.kind,
+            capacity: s.capacity,
+            availableCount: s.availabilitySummary?.availableCount ?? s.capacity,
+            activeBatchPriceCents: activeBatch?.priceCents ?? 0,
+            seats: s.seats,
+          };
+        }),
+      };
     },
   });
 }
