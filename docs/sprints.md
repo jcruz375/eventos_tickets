@@ -8,17 +8,17 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ## Visão Geral
 
-| Sprint       | Foco                                                     | Dependência | Status                                               |
-| :----------- | :------------------------------------------------------- | :---------- | :--------------------------------------------------- |
-| **Sprint 0** | Fundação do Monorepo, Qualidade, Tokens & Docker `core`  | —           | Concluída                                            |
-| **Sprint 1** | Identity & Autenticação (API + Web + Mobile)             | Sprint 0    | Concluída                                            |
-| **Sprint 2** | Catalog, Lotes, MinIO & Mapa de Assentos (2 níveis)      | Sprint 1    | Concluída                                            |
-| **Sprint 3** | Reserva Temporária (10 min), Zero Overselling & Outbox   | Sprint 2    | Em revisão (pendente Git/Docker/amqplib)             |
-| **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Em revisão (pendente validação local Docker/Mailpit) |
-| **Sprint 5** | Sala de Espera, Fila Virtual & Tempo Real (SSE)          | Sprint 3–4  | Pendente                                             |
-| **Sprint 6** | Mobile Comprador (Carteira TOTP Offline & Transferência) | Sprint 4–5  | Pendente                                             |
-| **Sprint 7** | Mobile Portaria / Staff (Scanner & Offline-First SQLite) | Sprint 6    | Pendente                                             |
-| **Sprint 8** | Antifraude, Torre de Controle (LGTM), Caos, Escala & E2E | Sprint 5–7  | Pendente                                             |
+| Sprint       | Foco                                                     | Dependência | Status                                                           |
+| :----------- | :------------------------------------------------------- | :---------- | :--------------------------------------------------------------- |
+| **Sprint 0** | Fundação do Monorepo, Qualidade, Tokens & Docker `core`  | —           | Concluída                                                        |
+| **Sprint 1** | Identity & Autenticação (API + Web + Mobile)             | Sprint 0    | Concluída                                                        |
+| **Sprint 2** | Catalog, Lotes, MinIO & Mapa de Assentos (2 níveis)      | Sprint 1    | Concluída                                                        |
+| **Sprint 3** | Reserva Temporária (10 min), Zero Overselling & Outbox   | Sprint 2    | Em revisão (pendente Git/Docker/amqplib)                         |
+| **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Em revisão (pendente validação local Docker/Mailpit)             |
+| **Sprint 5** | Sala de Espera, Fila Virtual & Tempo Real (SSE)          | Sprint 3–4  | Em revisão (pendente validação local Docker/SSE multi-instância) |
+| **Sprint 6** | Mobile Comprador (Carteira TOTP Offline & Transferência) | Sprint 4–5  | Pendente                                                         |
+| **Sprint 7** | Mobile Portaria / Staff (Scanner & Offline-First SQLite) | Sprint 6    | Pendente                                                         |
+| **Sprint 8** | Antifraude, Torre de Controle (LGTM), Caos, Escala & E2E | Sprint 5–7  | Pendente                                                         |
 
 ---
 
@@ -165,20 +165,26 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ### Tarefas
 
-- [ ] Implementar módulo DDD `waiting-room` + migration `queue_announcements`.
-- [ ] Pré-venda / Sala de Espera (`SADD wr:{eventId}:members`).
-- [ ] Worker `queue-admission`:
+- [x] Implementar módulo DDD `waiting-room` + migration `queue_announcements`.
+- [x] Pré-venda / Sala de Espera (`SADD wr:{eventId}:members`).
+- [x] Worker `queue-admission`:
   - Lock distribuído `lock:wr:open:{eventId}` no instante `sales_open_at`.
   - Sorteio justo **Fisher-Yates com `crypto.randomInt`** → `Redis ZSET` (`1..N`); chegadas tardias recebem `N + timestampMs`.
   - Loop de admissão (`1s`) controlando `max_concurrent_buyers`, gerando `Queue Pass Token` (`vq:{eventId}:pass:{userId}`) e calculando ETA.
-- [ ] Exigir header/token `Queue-Pass` válido no `ReserveSeatsUseCase` quando o evento estiver em modo fila (anti-bypass).
-- [ ] Implementar **GraphQL Subscriptions via SSE + Redis Pub/Sub** (conexão Redis subscriber dedicada + `unsubscribe` no `finally`):
+- [x] Exigir header/token `Queue-Pass` válido no `ReserveSeatsUseCase` quando o evento estiver em modo fila (anti-bypass).
+- [x] Implementar **GraphQL Subscriptions via SSE + Redis Pub/Sub** (conexão Redis subscriber dedicada + `unsubscribe` no `finally`):
   - `queueStatus(eventId)` (posição, ETA, avisos, `ADMITTED` + token)
   - `seatAvailabilityUpdated(eventId, sectorId)` (agrupado em **batch ~1s**)
   - `organizerLiveMetrics(eventId)` (vendas/min, tamanho da fila, estoque preso em carrinhos, taxa de abandono)
-- [ ] Mutation do organizador para publicar avisos na fila virtual em tempo real.
-- [ ] Módulo `monitoring` + consumer `q.metrics.realtime` atualizando projeções rápidas no Redis.
-- [ ] UI da Sala de Espera e Fila Virtual (Web + Mobile via SSE), mapa de assentos atualizando ao vivo e **Dashboard ao Vivo** no painel `(organizer)`.
+- [x] Mutation do organizador para publicar avisos na fila virtual em tempo real.
+- [x] Módulo `monitoring` + consumer `q.metrics.realtime` atualizando projeções rápidas no Redis.
+- [x] UI da Sala de Espera e Fila Virtual (Web + Mobile via SSE), mapa de assentos atualizando ao vivo e **Dashboard ao Vivo** no painel `(organizer)`.
+
+### Pendências (requerem ação local)
+
+- [ ] Subir infraestrutura Docker `core` + `api` (`pnpm docker:api:up`) e aplicar migration `0004_waiting_room_announcements.sql` (`pnpm db:migrate`).
+- [ ] Rodar `@eventos/graphql` codegen contra o schema atualizado.
+- [ ] Validar SSE multi-instância (2 réplicas da API via Redis Pub/Sub) e fluxo ponta a ponta no navegador e no Expo Mobile.
 
 ### Critérios de Aceite
 
