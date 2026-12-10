@@ -206,6 +206,7 @@ export type Mutation = {
   register: AuthPayload;
   reserveTickets: Order;
   startCheckout: Payment;
+  transferTicket: Ticket;
   updateEvent: Event;
   updateSector: Sector;
   updateTicketBatch: TicketBatch;
@@ -296,6 +297,11 @@ export type MutationReserveTicketsArgs = {
 
 export type MutationStartCheckoutArgs = {
   input: StartCheckoutInput;
+};
+
+
+export type MutationTransferTicketArgs = {
+  input: TransferTicketInput;
 };
 
 
@@ -697,6 +703,8 @@ export type Ticket = {
   sectorId: Scalars['UUID']['output'];
   sectorName: Scalars['String']['output'];
   status: TicketStatus;
+  totpSecret?: Maybe<Scalars['String']['output']>;
+  transferCutoffHours?: Maybe<Scalars['Int']['output']>;
   transferVersion: Scalars['Int']['output'];
 };
 
@@ -728,6 +736,12 @@ export enum TicketStatus {
   CheckedIn = 'CHECKED_IN',
   ConflictFlagged = 'CONFLICT_FLAGGED'
 }
+
+export type TransferTicketInput = {
+  recipientCpf?: InputMaybe<Scalars['String']['input']>;
+  recipientEmail?: InputMaybe<Scalars['String']['input']>;
+  ticketId: Scalars['UUID']['input'];
+};
 
 export type UpdateEventInput = {
   coverImageKey?: InputMaybe<Scalars['String']['input']>;
