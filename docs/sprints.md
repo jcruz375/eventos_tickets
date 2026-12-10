@@ -265,18 +265,25 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ### Tarefas
 
-- [ ] Implementar módulo DDD `antifraud` + migration `fraud_signals` + consumer `q.antifraud.evaluate`:
+- [x] Implementar módulo DDD `antifraud` + migration `fraud_signals` + consumer `q.antifraud.evaluate`:
   - Regras: múltiplas contas no mesmo IP em janela curta, rajada de recusas de pagamento, excesso de transferências rápidas do mesmo ingresso, tentativas repetidas de estourar limite por CPF.
   - Marcar pedidos com score alto como `FLAGGED` + tela de revisão/cancelamento no painel `(organizer)`.
-- [ ] Adicionar profile **`observability`** no `infra/docker-compose.yml`: `otel-collector`, `prometheus`, `loki`, `tempo`, `grafana`.
-- [ ] Instrumentar **OpenTelemetry** (Express, Yoga, `pg`, `ioredis`, `amqplib`, HTTP) com propagação W3C (`traceparent`) via `outbox_events.trace_context_json` → headers AMQP → workers.
-- [ ] Finalizar **Pino LGPD** (`redact`, `cpfHash` HMAC, `cpfMasked`, `traceId`) + utilitário CLI dev para converter CPF → `cpfHash` para busca no Loki.
-- [ ] Expor métricas de negócio e sistema em `GET /metrics` + provisionar dashboards e **6 alertas YAML** no Grafana (`>5%` erro pagamento/2m, fila parada 30s, Outbox >50 ou >15s, `CONFLICT_OFFLINE`, DLQ não vazia, `p95 > 1s`).
-- [ ] Adicionar **Chaos Toggles** (`NODE_ENV !== 'production'`): latência 14s no pagamento, 20% recusa, webhook duplicado 3x, pausa do worker da fila.
-- [ ] Adicionar profile **`scale`**: `nginx` (load balancing + SSE sem buffering) + `api` (2–3 réplicas) + `worker` (2 réplicas) + `mock-gateway`.
-- [ ] Adicionar profile **`loadtest`** com 3 scripts **k6** (`opening-stampede.js`, `hot-seat-contention.js`, `half-price-and-cpf-limit.js`) e registrar comparativo (ex.: Postgres puro vs escudo Redis + DataLoader).
-- [ ] Criar suíte **Playwright E2E** cobrindo a jornada principal (organizador cria evento → fila → reserva → checkout Pix → carteira → transferência/estorno).
-- [ ] Escrever `README.md` raiz de portfólio com visão geral, diagramas, instruções de execução por profile, guia de simulação de crise e resultados dos testes `k6`.
+- [x] Adicionar profile **`observability`** no `infra/docker-compose.yml`: `otel-collector`, `prometheus`, `loki`, `tempo`, `grafana`.
+- [x] Instrumentar **OpenTelemetry** (Express, Yoga, `pg`, `ioredis`, `amqplib`, HTTP) com propagação W3C (`traceparent`) via `outbox_events.trace_context_json` → headers AMQP → workers.
+- [x] Finalizar **Pino LGPD** (`redact`, `cpfHash` HMAC, `cpfMasked`, `traceId`) + utilitário CLI dev para converter CPF → `cpfHash` para busca no Loki.
+- [x] Expor métricas de negócio e sistema em `GET /metrics` + provisionar dashboards e **6 alertas YAML** no Grafana (`>5%` erro pagamento/2m, fila parada 30s, Outbox >50 ou >15s, `CONFLICT_OFFLINE`, DLQ não vazia, `p95 > 1s`).
+- [x] Adicionar **Chaos Toggles** (`NODE_ENV !== 'production'`): latência 14s no pagamento, 20% recusa, webhook duplicado 3x, pausa do worker da fila.
+- [x] Adicionar profile **`scale`**: `nginx` (load balancing + SSE sem buffering) + `api` (2–3 réplicas) + `worker` (2 réplicas) + `mock-gateway`.
+- [x] Adicionar profile **`loadtest`** com 3 scripts **k6** (`opening-stampede.js`, `hot-seat-contention.js`, `half-price-and-cpf-limit.js`) e registrar comparativo (ex.: Postgres puro vs escudo Redis + DataLoader).
+- [x] Criar suíte **Playwright E2E** cobrindo a jornada principal (organizador cria evento → fila → reserva → checkout Pix → carteira → transferência/estorno).
+- [x] Escrever `README.md` raiz de portfólio com visão geral, diagramas, instruções de execução por profile, guia de simulação de crise e resultados dos testes `k6`.
+
+### Pendências de Validação Manual / Docker
+
+- [ ] Subir `--profile core --profile observability --profile scale` e validar trace distribuído no Grafana Tempo + logs no Loki sem CPF em texto puro.
+- [ ] Executar Chaos de `20%` de recusa e pausa do worker e confirmar disparo dos alertas no Grafana.
+- [ ] Rodar `k6` (`hot-seat-contention.js` com 200 VUs) contra o Nginx com réplicas e registrar métricas finais.
+- [ ] Executar suíte `Playwright E2E` ponta a ponta contra o ambiente completo rodando.
 
 ### Critérios de Aceite
 

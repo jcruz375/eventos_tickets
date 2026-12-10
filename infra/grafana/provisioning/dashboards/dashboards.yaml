@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: 'Eventos Dashboards'
+    orgId: 1
+    folder: 'Eventos'
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

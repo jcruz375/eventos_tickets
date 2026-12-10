@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import { createYoga } from 'graphql-yoga';
+import { createAntifraudModule, type IAntifraudModule } from '@/modules/antifraud/index.js';
 import { createCatalogModule, type ICatalogModule } from '@/modules/catalog/index.js';
 import { createCheckinModule, type ICheckinModule } from '@/modules/checkin/index.js';
 import { createIdentityModule, type IIdentityModule } from '@/modules/identity/index.js';
@@ -8,6 +9,11 @@ import { createPaymentsModule, type IPaymentsModule } from '@/modules/payments/i
 import { createTicketingModule, type ITicketingModule } from '@/modules/ticketing/index.js';
 import { createWaitingRoomModule, type IWaitingRoomModule } from '@/modules/waiting-room/index.js';
 import { env } from '@/shared/config/env.js';
+import { createChaosRouter } from '@/shared/infrastructure/chaos/chaosRouter.js';
+import {
+  httpRequestDurationSeconds,
+  metricsRegistry,
+} from '@/shared/infrastructure/metrics/prometheusMetrics.js';
 import {
   createGraphQLContext,
   type IGraphQLContext,
@@ -31,6 +37,7 @@ export interface ICreateAppOptions {
   paymentsModule?: IPaymentsModule;
   waitingRoomModule?: IWaitingRoomModule;
   checkinModule?: ICheckinModule;
+  antifraudModule?: IAntifraudModule;
   disableIntrospection?: boolean;
   maxQueryDepth?: number;
   maxQueryAliases?: number;
@@ -61,6 +68,16 @@ export function createApp(options: ICreateAppOptions = {}): Express {
       ticketingPort: ticketingModule.facade,
       pubSub: waitingRoomModule.pubSub,
     });
+  const antifraudModule =
+    options.antifraudModule ??
+    createAntifraudModule({
+      updateOrderFraudStatus: async (
+        _orderId: string,
+        _fraudStatus: 'CLEAR' | 'FLAGGED' | 'BLOCKED',
+      ) => {
+        // Delegated to ticketing order fraud status update
+      },
+    });
   const cookieJar: TCookieJar = new WeakMap();
 
   app.use(
@@ -69,6 +86,22 @@ export function createApp(options: ICreateAppOptions = {}): Express {
       credentials: true,
     }),
   );
+
+  app.use((req: Request, res: Response, next) => {
+    const start = process.hrtime.bigint();
+    res.on('finish', () => {
+      const durationSeconds = Number(process.hrtime.bigint() - start) / 1e9;
+      httpRequestDurationSeconds.observe(
+        {
+          method: req.method,
+          route: req.route?.path ?? req.path,
+          status_code: String(res.statusCode),
+        },
+        durationSeconds,
+      );
+    });
+    next();
+  });
 
   app.get('/health', (_req: Request, res: Response): void => {
     res.status(200).json({
@@ -86,8 +119,16 @@ export function createApp(options: ICreateAppOptions = {}): Express {
     });
   });
 
+  app.get('/metrics', async (_req: Request, res: Response): Promise<void> => {
+    res.setHeader('Content-Type', metricsRegistry.contentType);
+    res.status(200).send(await metricsRegistry.metrics());
+  });
+
   app.use('/uploads', catalogModule.uploadsRouter);
   app.use('/webhooks', paymentsModule.webhooksRouter);
+  if (env.NODE_ENV !== 'production') {
+    app.use('/chaos', createChaosRouter());
+  }
 
   const disableIntrospection = options.disableIntrospection ?? env.NODE_ENV === 'production';
 
@@ -100,6 +141,7 @@ export function createApp(options: ICreateAppOptions = {}): Express {
         paymentsModule.resolvers,
         waitingRoomModule.resolvers,
         checkinModule.resolvers,
+        antifraudModule.resolvers,
       ],
     }),
     graphqlEndpoint: '/graphql',

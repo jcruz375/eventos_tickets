@@ -1,0 +1,80 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: eventos-critical-alerts
+    folder: Eventos
+    interval: 10s
+    rules:
+      - uid: alert-payment-failure-rate
+        title: High Payment Failure Rate (>5% in 2m)
+        condition: A
+        for: 2m
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: sum(rate(payments_total{status="FAILED"}[2m])) / clamp_min(sum(rate(payments_total[2m])), 1) > 0.05
+      - uid: alert-virtual-queue-stalled
+        title: Virtual Queue Stalled (30s without admissions)
+        condition: A
+        for: 30s
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: sum(virtual_queue_depth) > 0 and sum(increase(virtual_queue_admissions_total[30s])) == 0
+      - uid: alert-outbox-backlog
+        title: Outbox Backlog (>50 pending or >15s lag)
+        condition: A
+        for: 30s
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: outbox_pending_count > 50 or outbox_oldest_pending_age_seconds > 15
+      - uid: alert-checkin-conflict
+        title: Offline Check-in Conflict Detected
+        condition: A
+        for: 0s
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: increase(checkin_conflicts_total[5m]) > 0
+      - uid: alert-dlq-not-empty
+        title: RabbitMQ Dead Letter Queue Not Empty
+        condition: A
+        for: 0s
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: rabbitmq_dlq_messages > 0
+      - uid: alert-http-p95-latency
+        title: High HTTP p95 Latency (>1s for 2m)
+        condition: A
+        for: 2m
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[2m])) by (le)) > 1
