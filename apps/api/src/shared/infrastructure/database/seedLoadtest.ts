@@ -115,8 +115,42 @@ export async function runLoadtestSeed(databaseUrl: string = env.DATABASE_URL): P
     await batchRepo.save(batch);
 
     const firstSeatId = matrix.seats[0]?.id ?? '';
+
+    const buyerPasswordHash = await passwordHasher.hash('Comprador123!');
+    const calcDigit = (base: number[]): number => {
+      const sum = base.reduce((acc, d, idx) => acc + d * (base.length + 1 - idx), 0);
+      const rem = sum % 11;
+      return rem < 2 ? 0 : 11 - rem;
+    };
+
+    for (let i = 1; i <= 50; i += 1) {
+      const baseDigits = String(100000000 + i)
+        .padStart(9, '0')
+        .split('')
+        .map(Number);
+      const d1 = calcDigit(baseDigits);
+      const d2 = calcDigit([...baseDigits, d1]);
+      const rawCpf = [...baseDigits, d1, d2].join('');
+      const buyerCpf = Cpf.create(rawCpf);
+      const buyerProtectedCpf = cpfProtection.protect(buyerCpf);
+
+      const buyer = User.create({
+        name: `Comprador ${i}`,
+        email: Email.create(`comprador${i}@eventos.dev`),
+        cpfEncrypted: buyerProtectedCpf.encrypted,
+        cpfHash: buyerProtectedCpf.hash,
+        cpfMasked: buyerProtectedCpf.masked,
+        passwordHash: buyerPasswordHash,
+        role: 'BUYER',
+      });
+      await userRepository.save(buyer);
+    }
+
     process.stdout.write('\n=== Loadtest Seed Concluído ===\n');
     process.stdout.write('Organizador: organizador@eventos.dev / Organizador123!\n');
+    process.stdout.write(
+      'Compradores: comprador1@eventos.dev .. comprador50@eventos.dev / Comprador123!\n',
+    );
     process.stdout.write(`EVENT_ID=${festival.id}\n`);
     process.stdout.write(`SEAT_ID=${firstSeatId}\n`);
     process.stdout.write('===============================\n\n');

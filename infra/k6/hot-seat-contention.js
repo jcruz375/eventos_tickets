@@ -6,19 +6,46 @@ const successCount = new Counter('seat_reservation_success');
 const rejectedCount = new Counter('seat_reservation_rejected');
 
 export const options = {
-  vus: 200,
-  iterations: 200,
+  vus: 50,
+  iterations: 50,
   thresholds: {
     seat_reservation_success: ['count==1'],
-    seat_reservation_rejected: ['count==199'],
+    seat_reservation_rejected: ['count==49'],
   },
 };
 
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:4000';
-const EVENT_ID = __ENV.EVENT_ID || '00000000-0000-0000-0000-000000000001';
-const SEAT_ID = __ENV.SEAT_ID || '00000000-0000-0000-0000-000000000002';
+const BASE_URL = __ENV.BASE_URL || 'http://nginx:80';
+const EVENT_ID = __ENV.EVENT_ID || '';
+const SEAT_ID = __ENV.SEAT_ID || '';
 
-export default function () {
+export function setup() {
+  const tokens = [];
+  for (let i = 1; i <= 50; i += 1) {
+    const res = http.post(
+      `${BASE_URL}/graphql`,
+      JSON.stringify({
+        query: `mutation Login($email: String!, $password: String!) {
+          login(input: { email: $email, password: $password }) {
+            accessToken
+          }
+        }`,
+        variables: {
+          email: `comprador${i}@eventos.dev`,
+          password: 'Comprador123!',
+        },
+      }),
+      { headers: { 'Content-Type': 'application/json' } },
+    );
+    const token = res.json()?.data?.login?.accessToken;
+    if (token) {
+      tokens.push(token);
+    }
+  }
+  return { tokens };
+}
+
+export default function (data) {
+  const token = data.tokens[(__VU - 1) % data.tokens.length];
   const payload = JSON.stringify({
     query: `mutation ReserveSeat($eventId: UUID!, $seatId: UUID!) {
       reserveSeats(input: { eventId: $eventId, items: [{ seatId: $seatId, pricingTier: FULL }] }) {
@@ -29,7 +56,10 @@ export default function () {
   });
 
   const res = http.post(`${BASE_URL}/graphql`, payload, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
   });
 
   const body = res.json();
