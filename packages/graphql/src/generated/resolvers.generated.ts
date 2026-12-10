@@ -207,6 +207,7 @@ export type Mutation = {
   register: AuthPayload;
   reserveTickets: Order;
   startCheckout: Payment;
+  transferTicket: Ticket;
   updateEvent: Event;
   updateSector: Sector;
   updateTicketBatch: TicketBatch;
@@ -297,6 +298,11 @@ export type MutationReserveTicketsArgs = {
 
 export type MutationStartCheckoutArgs = {
   input: StartCheckoutInput;
+};
+
+
+export type MutationTransferTicketArgs = {
+  input: TransferTicketInput;
 };
 
 
@@ -698,6 +704,8 @@ export type Ticket = {
   sectorId: Scalars['UUID']['output'];
   sectorName: Scalars['String']['output'];
   status: TicketStatus;
+  totpSecret?: Maybe<Scalars['String']['output']>;
+  transferCutoffHours?: Maybe<Scalars['Int']['output']>;
   transferVersion: Scalars['Int']['output'];
 };
 
@@ -729,6 +737,12 @@ export enum TicketStatus {
   CheckedIn = 'CHECKED_IN',
   ConflictFlagged = 'CONFLICT_FLAGGED'
 }
+
+export type TransferTicketInput = {
+  recipientCpf?: InputMaybe<Scalars['String']['input']>;
+  recipientEmail?: InputMaybe<Scalars['String']['input']>;
+  ticketId: Scalars['UUID']['input'];
+};
 
 export type UpdateEventInput = {
   coverImageKey?: InputMaybe<Scalars['String']['input']>;
@@ -899,6 +913,7 @@ export type ResolversTypes = {
   TicketBatch: ResolverTypeWrapper<TicketBatch>;
   TicketBatchStatus: TicketBatchStatus;
   TicketStatus: TicketStatus;
+  TransferTicketInput: TransferTicketInput;
   UUID: ResolverTypeWrapper<Scalars['UUID']['output']>;
   UpdateEventInput: UpdateEventInput;
   UpdateSectorInput: UpdateSectorInput;
@@ -955,6 +970,7 @@ export type ResolversParentTypes = {
   SvgShapeInput: SvgShapeInput;
   Ticket: Ticket;
   TicketBatch: TicketBatch;
+  TransferTicketInput: TransferTicketInput;
   UUID: Scalars['UUID']['output'];
   UpdateEventInput: UpdateEventInput;
   UpdateSectorInput: UpdateSectorInput;
@@ -1064,6 +1080,7 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
   register?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterArgs, 'input'>>;
   reserveTickets?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationReserveTicketsArgs, 'input'>>;
   startCheckout?: Resolver<ResolversTypes['Payment'], ParentType, ContextType, RequireFields<MutationStartCheckoutArgs, 'input'>>;
+  transferTicket?: Resolver<ResolversTypes['Ticket'], ParentType, ContextType, RequireFields<MutationTransferTicketArgs, 'input'>>;
   updateEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationUpdateEventArgs, 'id' | 'input'>>;
   updateSector?: Resolver<ResolversTypes['Sector'], ParentType, ContextType, RequireFields<MutationUpdateSectorArgs, 'id' | 'input'>>;
   updateTicketBatch?: Resolver<ResolversTypes['TicketBatch'], ParentType, ContextType, RequireFields<MutationUpdateTicketBatchArgs, 'id' | 'input'>>;
@@ -1273,6 +1290,8 @@ export type TicketResolvers<ContextType = any, ParentType extends ResolversParen
   sectorId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
   sectorName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['TicketStatus'], ParentType, ContextType>;
+  totpSecret?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  transferCutoffHours?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
   transferVersion?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };

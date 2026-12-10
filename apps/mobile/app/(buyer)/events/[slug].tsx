@@ -137,10 +137,18 @@ export default function BuyerEventDetailScreen(): React.JSX.Element {
     );
   }
 
-  if (isLoading || !event) {
+  if (isLoading) {
     return (
       <View style={[styles.container, styles.content]}>
         <Text style={styles.meta}>Carregando evento...</Text>
+      </View>
+    );
+  }
+
+  if (!event) {
+    return (
+      <View style={[styles.container, styles.content]}>
+        <BaseAlert variant="warning" message={`Evento não encontrado (${slug ?? 'sem slug'}).`} />
       </View>
     );
   }
