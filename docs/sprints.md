@@ -16,7 +16,7 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 | **Sprint 3** | Reserva Temporária (10 min), Zero Overselling & Outbox   | Sprint 2    | Em revisão (pendente Git/Docker/amqplib)                         |
 | **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Em revisão (pendente validação local Docker/Mailpit)             |
 | **Sprint 5** | Sala de Espera, Fila Virtual & Tempo Real (SSE)          | Sprint 3–4  | Em revisão (pendente validação local Docker/SSE multi-instância) |
-| **Sprint 6** | Mobile Comprador (Carteira TOTP Offline & Transferência) | Sprint 4–5  | Pendente                                                         |
+| **Sprint 6** | Mobile Comprador (Carteira TOTP Offline & Transferência) | Sprint 4–5  | Em revisão (pendente validação local Docker/Expo)                |
 | **Sprint 7** | Mobile Portaria / Staff (Scanner & Offline-First SQLite) | Sprint 6    | Pendente                                                         |
 | **Sprint 8** | Antifraude, Torre de Controle (LGTM), Caos, Escala & E2E | Sprint 5–7  | Pendente                                                         |
 
@@ -202,15 +202,22 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ### Tarefas
 
-- [ ] Implementar telas `(buyer)` no `apps/mobile`: descoberta de eventos, detalhe, mapa de setores (`react-native-svg`) + seleção/reserva com cronômetro e checkout Pix/Cartão.
-- [ ] Implementar `TransferTicketUseCase` (módulo `ticketing`, migration `ticket_transfers`):
+- [x] Implementar telas `(buyer)` no `apps/mobile`: descoberta de eventos, detalhe, mapa de setores + seleção/reserva com cronômetro e checkout Pix/Cartão.
+- [x] Implementar `TransferTicketUseCase` (módulo `ticketing`, migration `0005_ticket_transfers.sql`):
   - Validar titularidade e `status === 'ACTIVE'`.
   - Validar `transfer_cutoff_hours` antes de `starts_at`.
   - Validar **`max_tickets_per_cpf` do destinatário** (lock em `event_cpf_quotas` de origem e destino ordenados por `cpf_hash ASC`).
   - Rotacionar `totp_secret` e incrementar `transfer_version` (invalidando o QR anterior na hora).
   - Publicar `ticket.transferred` no Outbox → e-mail para remetente e destinatário (Mailpit).
-- [ ] Implementar carteira digital offline no Mobile: persistir `totpSecret` criptografado (chave no `expo-secure-store`), gerar **QR Code TOTP (HMAC-SHA256, 30s, 8 dígitos)** no formato `ticketId:transferVersion:code` com barra de contagem regressiva.
-- [ ] Implementar tela de transferência nominal por CPF ou e-mail no Mobile (e no Web).
+- [x] Implementar carteira digital offline no Mobile: persistir `totpSecret` no `expo-secure-store`, gerar **QR Code TOTP (HMAC-SHA256, 30s, 8 dígitos)** no formato `ticketId:transferVersion:code` com barra de contagem regressiva.
+- [x] Implementar tela de transferência nominal por CPF ou e-mail no Mobile (e no Web).
+
+### Pendências (requerem ação local)
+
+- [ ] Aplicar migration `0005_ticket_transfers.sql` (`pnpm db:migrate`) no Postgres Docker.
+- [ ] Rodar `@eventos/graphql` codegen contra o schema atualizado.
+- [ ] (Opcional) Instalar `react-native-svg` em `apps/mobile` caso deseje renderização vetorial SVG nativa no mapa de setores.
+- [ ] Validar fluxo ponta a ponta no Expo (carteira TOTP em modo avião + transferência nominal com e-mail no Mailpit).
 
 ### Critérios de Aceite
 

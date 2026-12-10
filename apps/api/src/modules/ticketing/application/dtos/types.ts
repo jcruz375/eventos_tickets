@@ -108,12 +108,13 @@ export interface ITicketOutput {
   pricingTier: TPricingTier;
   status: TTicketStatus;
   transferVersion: number;
+  totpSecret: string | null;
   checkedInAt: Date | null;
   checkedInGate: string | null;
   createdAt: Date;
 }
 
-export function toTicketOutput(ticket: Ticket): ITicketOutput {
+export function toTicketOutput(ticket: Ticket, totpSecret: string | null = null): ITicketOutput {
   return {
     id: ticket.id,
     orderItemId: ticket.orderItemId,
@@ -125,6 +126,7 @@ export function toTicketOutput(ticket: Ticket): ITicketOutput {
     pricingTier: ticket.pricingTier,
     status: ticket.status,
     transferVersion: ticket.transferVersion,
+    totpSecret,
     checkedInAt: ticket.checkedInAt,
     checkedInGate: ticket.checkedInGate,
     createdAt: ticket.createdAt,

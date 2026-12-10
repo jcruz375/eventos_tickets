@@ -30,6 +30,9 @@ export class DrizzleTicketRepository implements ITicketRepository {
       await executor
         .update(tickets)
         .set({
+          ownerId: ticket.ownerId,
+          ownerCpfHash: ticket.ownerCpfHash,
+          ownerName: ticket.ownerName,
           status: ticket.status,
           totpSecretEncrypted: ticket.totpSecretEncrypted,
           transferVersion: ticket.transferVersion,
@@ -38,6 +41,21 @@ export class DrizzleTicketRepository implements ITicketRepository {
         })
         .where(eq(tickets.id, ticket.id));
     }
+  }
+
+  public async findByIdForUpdate(
+    ticketId: string,
+    tx: ITransactionContext,
+  ): Promise<Ticket | null> {
+    const executor = resolveExecutor(this.db, tx);
+    const rows = await executor
+      .select()
+      .from(tickets)
+      .where(eq(tickets.id, ticketId))
+      .for('update')
+      .limit(1);
+    const row = rows[0];
+    return row ? TicketMapper.toDomain(row) : null;
   }
 
   public async findByOrderItemIds(

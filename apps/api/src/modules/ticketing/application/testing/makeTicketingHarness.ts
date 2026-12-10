@@ -131,6 +131,10 @@ export function makeTicketingHarness(): ITicketingHarness {
 
   const identityPort: ITicketingIdentityPort = {
     findUserIdentityById: async (userId: string) => usersById.get(userId) ?? null,
+    findUserIdentityByEmail: async (email: string) =>
+      Array.from(usersById.values()).find((u) => u.email === email) ?? null,
+    findUserIdentityByCpfHash: async (cpfHash: string) =>
+      Array.from(usersById.values()).find((u) => u.cpfHash === cpfHash) ?? null,
   };
 
   const ticketingModule = createTicketingModuleWithDeps({

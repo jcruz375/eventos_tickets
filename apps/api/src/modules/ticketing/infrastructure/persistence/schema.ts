@@ -120,6 +120,22 @@ export const tickets = pgTable(
   ],
 );
 
+export const ticketTransfers = pgTable(
+  'ticket_transfers',
+  {
+    id: uuid('id').primaryKey(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    fromUserId: uuid('from_user_id').notNull(),
+    toUserId: uuid('to_user_id').notNull(),
+    toCpfHash: text('to_cpf_hash').notNull(),
+    transferVersion: integer('transfer_version').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_ticket_transfers_ticket_id').on(table.ticketId)],
+);
+
 export type TOrderRow = typeof orders.$inferSelect;
 export type TNewOrderRow = typeof orders.$inferInsert;
 export type TOrderItemRow = typeof orderItems.$inferSelect;
@@ -128,3 +144,5 @@ export type TEventCpfQuotaRow = typeof eventCpfQuotas.$inferSelect;
 export type TNewEventCpfQuotaRow = typeof eventCpfQuotas.$inferInsert;
 export type TTicketRow = typeof tickets.$inferSelect;
 export type TNewTicketRow = typeof tickets.$inferInsert;
+export type TTicketTransferRow = typeof ticketTransfers.$inferSelect;
+export type TNewTicketTransferRow = typeof ticketTransfers.$inferInsert;

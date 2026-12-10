@@ -12,6 +12,9 @@ import { IssueTicketsForOrderUseCase } from '@/modules/ticketing/application/use
 import { ListEventOrdersUseCase } from '@/modules/ticketing/application/use-cases/ListEventOrdersUseCase.js';
 import { ListMyOrdersUseCase } from '@/modules/ticketing/application/use-cases/ListMyOrdersUseCase.js';
 import { ListMyTicketsUseCase } from '@/modules/ticketing/application/use-cases/ListMyTicketsUseCase.js';
+import { TransferTicketUseCase } from '@/modules/ticketing/application/use-cases/TransferTicketUseCase.js';
+import type { ITicketTransferRepository } from '@/modules/ticketing/domain/repositories/ITicketTransferRepository.js';
+import { DrizzleTicketTransferRepository } from './infrastructure/persistence/DrizzleTicketTransferRepository.js';
 import { RefundPaidOrderInventoryUseCase } from '@/modules/ticketing/application/use-cases/RefundPaidOrderInventoryUseCase.js';
 import { ReleaseExpiredReservationUseCase } from '@/modules/ticketing/application/use-cases/ReleaseExpiredReservationUseCase.js';
 import { ReserveSeatsUseCase } from '@/modules/ticketing/application/use-cases/ReserveSeatsUseCase.js';
@@ -59,6 +62,7 @@ export interface ITicketingModule {
 export interface ITicketingModuleDeps {
   orderRepository: IOrderRepository;
   ticketRepository: ITicketRepository;
+  ticketTransferRepository?: ITicketTransferRepository;
   cpfQuotaRepository: IEventCpfQuotaRepository;
   catalogPort: ITicketingCatalogPort;
   identityPort: ITicketingIdentityPort;
@@ -108,7 +112,21 @@ export function createTicketingModuleWithDeps(deps: ITicketingModuleDeps): ITick
   const getMyActiveReservation = new GetMyActiveReservationUseCase(deps.orderRepository, clock);
   const getOrderById = new GetOrderByIdUseCase(deps.orderRepository, clock);
   const listMyOrders = new ListMyOrdersUseCase(deps.orderRepository, clock);
-  const listMyTickets = new ListMyTicketsUseCase(deps.ticketRepository);
+  const listMyTickets = new ListMyTicketsUseCase(deps.ticketRepository, deps.totpSecretProtector);
+  const transferTicket = new TransferTicketUseCase(
+    deps.ticketRepository,
+    deps.ticketTransferRepository ?? {
+      save: async () => undefined,
+    },
+    deps.cpfQuotaRepository,
+    deps.catalogPort,
+    deps.identityPort,
+    deps.totpSecretProtector,
+    deps.outboxRepository,
+    deps.unitOfWork,
+    env.CPF_HASH_PEPPER,
+    () => clock.now(),
+  );
   const listEventOrders = new ListEventOrdersUseCase(
     deps.orderRepository,
     deps.catalogPort,
@@ -199,6 +217,7 @@ export function createTicketingModuleWithDeps(deps: ITicketingModuleDeps): ITick
   const resolvers = createTicketingResolvers({
     reserveSeats,
     cancelReservation,
+    transferTicket,
     getMyActiveReservation,
     getOrderById,
     listMyOrders,
@@ -235,6 +254,7 @@ export function createTicketingModule(params: {
   return createTicketingModuleWithDeps({
     orderRepository: new DrizzleOrderRepository(db),
     ticketRepository: new DrizzleTicketRepository(db),
+    ticketTransferRepository: new DrizzleTicketTransferRepository(db),
     cpfQuotaRepository: new DrizzleEventCpfQuotaRepository(db),
     catalogPort: params.catalogPort,
     identityPort: params.identityPort,
