@@ -50,6 +50,13 @@
       "when": 1796950000000,
       "tag": "0006_checkin_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797020000000,
+      "tag": "0007_fraud_signals",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,32 @@
+enum FraudSignalStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+  CANCELLED
+}
+
+enum FraudSignalDecision {
+  DISMISSED
+  CANCELLED
+}
+
+type FraudSignal {
+  id: UUID!
+  orderId: UUID!
+  userId: UUID!
+  eventId: UUID!
+  signalType: String!
+  score: Int!
+  status: FraudSignalStatus!
+  createdAt: DateTime!
+  reviewedAt: DateTime
+  reviewedBy: UUID
+}
+
+extend type Query {
+  fraudSignals(eventId: UUID!, status: FraudSignalStatus): [FraudSignal!]!
+}
+
+extend type Mutation {
+  reviewFraudSignal(signalId: UUID!, decision: FraudSignalDecision!): Boolean!
+}

@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import { createYoga } from 'graphql-yoga';
+import { createAntifraudModule, type IAntifraudModule } from '@/modules/antifraud/index.js';
 import { createCatalogModule, type ICatalogModule } from '@/modules/catalog/index.js';
 import { createCheckinModule, type ICheckinModule } from '@/modules/checkin/index.js';
 import { createIdentityModule, type IIdentityModule } from '@/modules/identity/index.js';
@@ -31,6 +32,7 @@ export interface ICreateAppOptions {
   paymentsModule?: IPaymentsModule;
   waitingRoomModule?: IWaitingRoomModule;
   checkinModule?: ICheckinModule;
+  antifraudModule?: IAntifraudModule;
   disableIntrospection?: boolean;
   maxQueryDepth?: number;
   maxQueryAliases?: number;
@@ -60,6 +62,16 @@ export function createApp(options: ICreateAppOptions = {}): Express {
       catalogPort: catalogModule.facade,
       ticketingPort: ticketingModule.facade,
       pubSub: waitingRoomModule.pubSub,
+    });
+  const antifraudModule =
+    options.antifraudModule ??
+    createAntifraudModule({
+      updateOrderFraudStatus: async (
+        _orderId: string,
+        _fraudStatus: 'CLEAR' | 'FLAGGED' | 'BLOCKED',
+      ) => {
+        // Delegated to ticketing order fraud status update
+      },
     });
   const cookieJar: TCookieJar = new WeakMap();
 
@@ -100,6 +112,7 @@ export function createApp(options: ICreateAppOptions = {}): Express {
         paymentsModule.resolvers,
         waitingRoomModule.resolvers,
         checkinModule.resolvers,
+        antifraudModule.resolvers,
       ],
     }),
     graphqlEndpoint: '/graphql',

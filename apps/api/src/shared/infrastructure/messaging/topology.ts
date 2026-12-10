@@ -9,6 +9,7 @@ export const QUEUES = {
   RESERVATIONS_EXPIRE: 'q.reservations.expire',
   NOTIFICATIONS_EMAIL: 'q.notifications.email',
   METRICS_REALTIME: 'q.metrics.realtime',
+  ANTIFRAUD_EVALUATE: 'q.antifraud.evaluate',
   DEAD_LETTER: 'q.dead_letter',
 } as const;
 
@@ -135,5 +136,22 @@ export async function assertRabbitMqTopology(
     QUEUES.METRICS_REALTIME,
     EXCHANGES.EVENTS_TOPIC,
     ROUTING_KEYS.CHECKIN_CONFLICT,
+  );
+
+  await channel.assertQueue(QUEUES.ANTIFRAUD_EVALUATE, { durable: true });
+  await channel.bindQueue(
+    QUEUES.ANTIFRAUD_EVALUATE,
+    EXCHANGES.EVENTS_TOPIC,
+    ROUTING_KEYS.RESERVATION_CREATED,
+  );
+  await channel.bindQueue(
+    QUEUES.ANTIFRAUD_EVALUATE,
+    EXCHANGES.EVENTS_TOPIC,
+    ROUTING_KEYS.PAYMENT_FAILED,
+  );
+  await channel.bindQueue(
+    QUEUES.ANTIFRAUD_EVALUATE,
+    EXCHANGES.EVENTS_TOPIC,
+    ROUTING_KEYS.TICKET_TRANSFERRED,
   );
 }
