@@ -9,6 +9,7 @@ import { createPaymentsModule, type IPaymentsModule } from '@/modules/payments/i
 import { createTicketingModule, type ITicketingModule } from '@/modules/ticketing/index.js';
 import { createWaitingRoomModule, type IWaitingRoomModule } from '@/modules/waiting-room/index.js';
 import { env } from '@/shared/config/env.js';
+import { metricsRegistry } from '@/shared/infrastructure/metrics/prometheusMetrics.js';
 import {
   createGraphQLContext,
   type IGraphQLContext,
@@ -96,6 +97,11 @@ export function createApp(options: ICreateAppOptions = {}): Express {
       status: 'ready',
       service: 'eventos-api',
     });
+  });
+
+  app.get('/metrics', async (_req: Request, res: Response): Promise<void> => {
+    res.setHeader('Content-Type', metricsRegistry.contentType);
+    res.status(200).send(await metricsRegistry.metrics());
   });
 
   app.use('/uploads', catalogModule.uploadsRouter);
