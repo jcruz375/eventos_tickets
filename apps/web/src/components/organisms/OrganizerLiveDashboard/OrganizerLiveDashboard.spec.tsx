@@ -32,4 +32,37 @@ describe('OrganizerLiveDashboard', () => {
 
     expect(handlePublish).toHaveBeenCalledWith('Últimos ingressos de Pista!');
   });
+
+  it('renders CONFLICT_OFFLINE alerts when conflicts are present', () => {
+    render(
+      <OrganizerLiveDashboard
+        eventTitle="Festival @eventos"
+        metrics={{
+          eventId: 'evt-1',
+          salesPerMinute: 10,
+          queueSize: 0,
+          reservedStockCount: 0,
+          abandonmentRate: 0,
+          updatedAt: '2026-12-08T20:00:00.000Z',
+        }}
+        conflicts={[
+          {
+            id: 'c-1',
+            eventId: 'evt-1',
+            ticketId: '12345678-1111-4111-8111-111111111111',
+            firstGate: 'Portão A',
+            firstScannedAt: '2026-12-08T20:00:00.000Z',
+            secondGate: 'Portão B',
+            secondScannedAt: '2026-12-08T20:01:00.000Z',
+            detectedAt: '2026-12-08T20:05:00.000Z',
+          },
+        ]}
+        onPublishAnnouncement={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText(/Alertas de Conflito Offline \(1\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Portão A vs Portão B/i)).toBeInTheDocument();
+  });
 });

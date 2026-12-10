@@ -10,6 +10,7 @@ const bem = createBem(styles, 'organizer-live-dashboard');
 export function OrganizerLiveDashboard({
   eventTitle,
   metrics,
+  conflicts = [],
   onPublishAnnouncement,
   isPublishing = false,
 }: IOrganizerLiveDashboardProps): ReactElement {
@@ -62,6 +63,20 @@ export function OrganizerLiveDashboard({
           {isPublishing ? 'Enviando...' : 'Publicar aviso'}
         </button>
       </form>
+
+      {conflicts.length > 0 ? (
+        <div className={bem.element('conflicts')} role="alert">
+          <h3 className={bem.element('conflicts-title')}>
+            Alertas de Conflito Offline ({conflicts.length})
+          </h3>
+          {conflicts.map((conflict) => (
+            <div key={conflict.id} className={bem.element('conflict-item')}>
+              Ingresso {conflict.ticketId.slice(0, 8)} — {conflict.firstGate} vs{' '}
+              {conflict.secondGate}
+            </div>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

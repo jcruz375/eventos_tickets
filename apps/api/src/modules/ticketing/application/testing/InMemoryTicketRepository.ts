@@ -31,6 +31,25 @@ export class InMemoryTicketRepository implements ITicketRepository {
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
+  public async findByEventId(eventId: string): Promise<Ticket[]> {
+    return Array.from(this.items.values())
+      .filter((ticket) => ticket.eventId === eventId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  public async findByEventIdUpdatedSince(eventId: string, since: Date): Promise<Ticket[]> {
+    const sinceMs = since.getTime();
+    return Array.from(this.items.values())
+      .filter(
+        (ticket) =>
+          ticket.eventId === eventId &&
+          ((ticket.checkedInAt && ticket.checkedInAt.getTime() >= sinceMs) ||
+            ticket.createdAt.getTime() >= sinceMs ||
+            ticket.status !== 'ACTIVE'),
+      )
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
   public listAll(): Ticket[] {
     return Array.from(this.items.values());
   }

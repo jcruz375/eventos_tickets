@@ -17,7 +17,7 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 | **Sprint 4** | Checkout, Mock Gateway, Emissão, E-mail & Estorno        | Sprint 3    | Em revisão (pendente validação local Docker/Mailpit)             |
 | **Sprint 5** | Sala de Espera, Fila Virtual & Tempo Real (SSE)          | Sprint 3–4  | Em revisão (pendente validação local Docker/SSE multi-instância) |
 | **Sprint 6** | Mobile Comprador (Carteira TOTP Offline & Transferência) | Sprint 4–5  | Em revisão (pendente validação local Docker/Expo)                |
-| **Sprint 7** | Mobile Portaria / Staff (Scanner & Offline-First SQLite) | Sprint 6    | Pendente                                                         |
+| **Sprint 7** | Mobile Portaria / Staff (Scanner & Offline-First SQLite) | Sprint 6    | Em revisão (pendente validação local Expo/Docker)                |
 | **Sprint 8** | Antifraude, Torre de Controle (LGTM), Caos, Escala & E2E | Sprint 5–7  | Pendente                                                         |
 
 ---
@@ -233,15 +233,22 @@ A implementação está dividida em **9 sprints incrementais (Sprint 0 a Sprint 
 
 ### Tarefas
 
-- [ ] Implementar módulo DDD `checkin` + migration `checkin_logs` (`client_scan_id UK`).
-- [ ] Expor `downloadEventCheckinBundle(eventId)` (restrito a `STAFF`/`ORGANIZER`), `validateTicketOnline` e `syncOfflineCheckins(batch)` (com deduplicação por `clientScanId`, _first-scanned-wins_, retorno de delta incremental e publicação de `checkin.conflict`).
-- [ ] Criar camada `expo-sqlite` criptografada (AES-256-GCM com chave no `expo-secure-store`) no `apps/mobile` para ingressos do evento + tabela `pending_sync`.
-- [ ] Implementar telas `(staff)`: seleção de evento e portão, download e indicador de status offline/pendentes, scanner de câmera (`expo-camera`) com debounce (~2s).
-- [ ] Implementar validação TOTP local (`step - 1`, `step`, `step + 1` = ±30s) e feedback em tela cheia + **som** (`expo-audio`) + **vibração** (`expo-haptics`):
+- [x] Implementar módulo DDD `checkin` + migration `checkin_logs` (`client_scan_id UK`).
+- [x] Expor `downloadEventCheckinBundle(eventId)` (restrito a `STAFF`/`ORGANIZER`), `validateTicketOnline` e `syncOfflineCheckins(batch)` (com deduplicação por `clientScanId`, _first-scanned-wins_, retorno de delta incremental e publicação de `checkin.conflict`).
+- [x] Criar camada `expo-sqlite` criptografada (AES-256-GCM com chave no `expo-secure-store`) no `apps/mobile` para ingressos do evento + tabela `pending_sync`.
+- [x] Implementar telas `(staff)`: seleção de evento e portão, download e indicador de status offline/pendentes, scanner de câmera (`expo-camera`) com debounce (~2s).
+- [x] Implementar validação TOTP local (`step - 1`, `step`, `step + 1` = ±30s) e feedback em tela cheia + **som** (`expo-audio`) + **vibração** (`expo-haptics`):
   - **Verde:** liberado + nome do titular, setor e inteira/meia.
   - **Vermelho:** já utilizado (ex.: _às 19h42 no Portão B_), inválido, transferido ou cancelado.
   - **Amarelo:** ingresso válido, porém de outro setor (não marca como usado).
-- [ ] Sync incremental automático a cada 10s quando online e imediato na reconexão + painel de alertas de `CONFLICT_OFFLINE` (no app Staff e ao vivo via SSE no painel do Organizador).
+- [x] Sync incremental automático a cada 10s quando online e imediato na reconexão + painel de alertas de `CONFLICT_OFFLINE` (no app Staff e ao vivo via SSE no painel do Organizador).
+
+### Pendências (requerem ação local)
+
+- [ ] Criar branch `feat/sprint-7-mobile-staff-scanner-offline-checkin` e realizar os commits por tarefa localmente (sandbox sem escrita em `.git/`).
+- [ ] Instalar pacotes nativos no `apps/mobile`: `pnpm --filter @eventos/mobile add expo-sqlite expo-camera expo-audio expo-haptics`.
+- [ ] Aplicar migration `0006_checkin_logs.sql` (`pnpm db:migrate`) no Postgres Docker.
+- [ ] Validar fluxo ponta a ponta no Expo em modo avião (TOTP do comprador → scanner Staff Verde/Amarelo/Vermelho com áudio e hápticos → sync de conflito entre 2 aparelhos → alerta SSE ao vivo no painel do Organizador).
 
 ### Critérios de Aceite
 

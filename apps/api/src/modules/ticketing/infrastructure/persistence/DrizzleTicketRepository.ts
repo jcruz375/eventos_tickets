@@ -1,4 +1,4 @@
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, ne, or } from 'drizzle-orm';
 import type { Ticket } from '@/modules/ticketing/domain/entities/Ticket.js';
 import type { ITicketRepository } from '@/modules/ticketing/domain/repositories/ITicketRepository.js';
 import { tickets } from './schema.js';
@@ -78,6 +78,33 @@ export class DrizzleTicketRepository implements ITicketRepository {
       .select()
       .from(tickets)
       .where(eq(tickets.ownerId, ownerId))
+      .orderBy(desc(tickets.createdAt));
+    return rows.map(TicketMapper.toDomain);
+  }
+
+  public async findByEventId(eventId: string): Promise<Ticket[]> {
+    const rows = await this.db
+      .select()
+      .from(tickets)
+      .where(eq(tickets.eventId, eventId))
+      .orderBy(desc(tickets.createdAt));
+    return rows.map(TicketMapper.toDomain);
+  }
+
+  public async findByEventIdUpdatedSince(eventId: string, since: Date): Promise<Ticket[]> {
+    const rows = await this.db
+      .select()
+      .from(tickets)
+      .where(
+        and(
+          eq(tickets.eventId, eventId),
+          or(
+            gte(tickets.checkedInAt, since),
+            gte(tickets.createdAt, since),
+            ne(tickets.status, 'ACTIVE'),
+          ),
+        ),
+      )
       .orderBy(desc(tickets.createdAt));
     return rows.map(TicketMapper.toDomain);
   }

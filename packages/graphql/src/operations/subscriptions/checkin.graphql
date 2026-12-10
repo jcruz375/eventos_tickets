@@ -1,0 +1,12 @@
+subscription CheckinConflictAlert($eventId: UUID!) {
+  checkinConflictAlert(eventId: $eventId) {
+    id
+    eventId
+    ticketId
+    firstGate
+    firstScannedAt
+    secondGate
+    secondScannedAt
+    detectedAt
+  }
+}

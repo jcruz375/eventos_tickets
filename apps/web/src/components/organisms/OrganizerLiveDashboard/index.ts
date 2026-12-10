@@ -1,2 +1,6 @@
 export { OrganizerLiveDashboard } from './OrganizerLiveDashboard';
-export type { IOrganizerLiveDashboardProps, IOrganizerLiveMetricsData } from './props';
+export type {
+  ICheckinConflictAlertData,
+  IOrganizerLiveDashboardProps,
+  IOrganizerLiveMetricsData,
+} from './props';

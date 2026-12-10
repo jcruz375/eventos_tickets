@@ -7,4 +7,6 @@ export interface ITicketRepository {
   findByIdForUpdate(ticketId: string, tx: ITransactionContext): Promise<Ticket | null>;
   findByOrderItemIds(orderItemIds: readonly string[], tx?: ITransactionContext): Promise<Ticket[]>;
   findByOwnerId(ownerId: string): Promise<Ticket[]>;
+  findByEventId(eventId: string): Promise<Ticket[]>;
+  findByEventIdUpdatedSince(eventId: string, since: Date): Promise<Ticket[]>;
 }

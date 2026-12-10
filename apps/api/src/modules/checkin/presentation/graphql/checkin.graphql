@@ -1,0 +1,108 @@
+enum CheckinResult {
+  APPROVED
+  ALREADY_USED
+  WRONG_SECTOR
+  INVALID_QR
+  EXPIRED_QR
+  CANCELLED
+  TRANSFERRED
+  CONFLICT_OFFLINE
+}
+
+enum CheckinFeedbackColor {
+  GREEN
+  YELLOW
+  RED
+}
+
+type CheckinBundleTicket {
+  ticketId: UUID!
+  eventId: UUID!
+  sectorId: UUID!
+  sectorName: String!
+  seatId: UUID
+  ownerName: String!
+  pricingTier: PricingTier!
+  status: TicketStatus!
+  totpSecret: String!
+  transferVersion: Int!
+  checkedInAt: DateTime
+  checkedInGate: String
+}
+
+type EventCheckinBundle {
+  eventId: UUID!
+  eventTitle: String!
+  generatedAt: DateTime!
+  tickets: [CheckinBundleTicket!]!
+}
+
+type ValidateTicketOnlinePayload {
+  result: CheckinResult!
+  color: CheckinFeedbackColor!
+  message: String!
+  ticketId: UUID
+  ownerName: String
+  sectorName: String
+  pricingTier: PricingTier
+  checkedInAt: DateTime
+  checkedInGate: String
+}
+
+input OfflineCheckinScanInput {
+  clientScanId: String!
+  ticketId: UUID!
+  gateName: String!
+  gateSectorId: UUID!
+  scannedAt: DateTime!
+}
+
+type SyncOfflineCheckinResult {
+  clientScanId: String!
+  ticketId: UUID!
+  result: CheckinResult!
+  wasDuplicate: Boolean!
+}
+
+type CheckinConflictAlert {
+  id: UUID!
+  eventId: UUID!
+  ticketId: UUID!
+  firstGate: String!
+  firstScannedAt: DateTime!
+  secondGate: String!
+  secondScannedAt: DateTime!
+  detectedAt: DateTime!
+}
+
+type SyncOfflineCheckinsPayload {
+  syncedCount: Int!
+  nextCursor: DateTime!
+  results: [SyncOfflineCheckinResult!]!
+  conflicts: [CheckinConflictAlert!]!
+  deltaTickets: [CheckinBundleTicket!]!
+}
+
+extend type Query {
+  downloadEventCheckinBundle(eventId: UUID!): EventCheckinBundle!
+  eventCheckinConflicts(eventId: UUID!): [CheckinConflictAlert!]!
+}
+
+extend type Mutation {
+  validateTicketOnline(
+    eventId: UUID!
+    gateSectorId: UUID!
+    gateName: String!
+    qrPayload: String!
+    clientScanId: String
+  ): ValidateTicketOnlinePayload!
+  syncOfflineCheckins(
+    eventId: UUID!
+    sinceCursor: DateTime
+    scans: [OfflineCheckinScanInput!]!
+  ): SyncOfflineCheckinsPayload!
+}
+
+extend type Subscription {
+  checkinConflictAlert(eventId: UUID!): CheckinConflictAlert!
+}

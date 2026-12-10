@@ -22,6 +22,8 @@ export const ROUTING_KEYS = {
   TICKET_TRANSFERRED: 'ticket.transferred',
   ORDER_REFUNDED: 'order.refunded',
   PAYMENT_FAILED: 'payment.failed',
+  CHECKIN_CONFLICT: 'checkin.conflict',
+  CHECKIN_VALIDATED: 'checkin.validated',
   NOTIFICATIONS_EMAIL_DLQ: 'notifications.email.dlq',
   DEAD_LETTER_ALL: '#',
 } as const;
@@ -128,5 +130,10 @@ export async function assertRabbitMqTopology(
     QUEUES.METRICS_REALTIME,
     EXCHANGES.EVENTS_TOPIC,
     ROUTING_KEYS.ORDER_REFUNDED,
+  );
+  await channel.bindQueue(
+    QUEUES.METRICS_REALTIME,
+    EXCHANGES.EVENTS_TOPIC,
+    ROUTING_KEYS.CHECKIN_CONFLICT,
   );
 }
