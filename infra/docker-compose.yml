@@ -302,6 +302,16 @@ services:
     networks:
       - eventos-net
 
+  k6:
+    image: grafana/k6:latest
+    profiles: ['loadtest']
+    volumes:
+      - ./k6:/scripts:ro
+    environment:
+      BASE_URL: ${K6_BASE_URL:-http://nginx:80}
+    networks:
+      - eventos-net
+
 volumes:
   postgres_data:
   redis_data:
