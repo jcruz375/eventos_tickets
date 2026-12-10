@@ -10,7 +10,10 @@ import { createTicketingModule, type ITicketingModule } from '@/modules/ticketin
 import { createWaitingRoomModule, type IWaitingRoomModule } from '@/modules/waiting-room/index.js';
 import { env } from '@/shared/config/env.js';
 import { createChaosRouter } from '@/shared/infrastructure/chaos/chaosRouter.js';
-import { metricsRegistry } from '@/shared/infrastructure/metrics/prometheusMetrics.js';
+import {
+  httpRequestDurationSeconds,
+  metricsRegistry,
+} from '@/shared/infrastructure/metrics/prometheusMetrics.js';
 import {
   createGraphQLContext,
   type IGraphQLContext,
@@ -83,6 +86,22 @@ export function createApp(options: ICreateAppOptions = {}): Express {
       credentials: true,
     }),
   );
+
+  app.use((req: Request, res: Response, next) => {
+    const start = process.hrtime.bigint();
+    res.on('finish', () => {
+      const durationSeconds = Number(process.hrtime.bigint() - start) / 1e9;
+      httpRequestDurationSeconds.observe(
+        {
+          method: req.method,
+          route: req.route?.path ?? req.path,
+          status_code: String(res.statusCode),
+        },
+        durationSeconds,
+      );
+    });
+    next();
+  });
 
   app.get('/health', (_req: Request, res: Response): void => {
     res.status(200).json({
