@@ -90,33 +90,31 @@ export async function runLoadtestSeed(databaseUrl: string = env.DATABASE_URL): P
     const sector = Sector.create({
       eventId: festival.id,
       name: 'Plateia A',
-      type: 'SEATED',
+      kind: 'SEATED',
       capacity: 50,
-      halfPriceQuotaPct: 40,
-      sortOrder: 1,
+      svgShape: { kind: 'RECT', x: 140, y: 120, width: 520, height: 140 },
     });
+    const matrix = generateSeatMatrix(sector.id, {
+      rows: ['A', 'B', 'C', 'D', 'E'],
+      cols: 10,
+      aisleAfterCols: [5],
+      aisleAfterRows: [],
+      blockedCodes: [],
+    });
+    sector.applySeatMatrix(matrix.normalizedConfig, matrix.activeCapacity);
     await sectorRepo.save(sector);
+    await seatRepo.replaceSectorSeats(sector.id, matrix.seats);
 
     const batch = TicketBatch.create({
       sectorId: sector.id,
       name: 'Lote 1',
       priceCents: 15000,
-      capacity: 50,
+      capacity: matrix.activeCapacity,
       sortOrder: 1,
-      startsAt: new Date(Date.now() - 60_000),
-      endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
-    batch.activate();
     await batchRepo.save(batch);
 
-    const seats = generateSeatMatrix({
-      sectorId: sector.id,
-      rows: ['A', 'B', 'C', 'D', 'E'],
-      seatsPerRow: 10,
-    });
-    await seatRepo.saveMany(seats);
-
-    const firstSeatId = seats[0]?.id ?? '';
+    const firstSeatId = matrix.seats[0]?.id ?? '';
     process.stdout.write('\n=== Loadtest Seed Concluído ===\n');
     process.stdout.write('Organizador: organizador@eventos.dev / Organizador123!\n');
     process.stdout.write(`EVENT_ID=${festival.id}\n`);
