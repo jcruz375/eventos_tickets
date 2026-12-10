@@ -1,0 +1,34 @@
+query DownloadEventCheckinBundle($eventId: UUID!) {
+  downloadEventCheckinBundle(eventId: $eventId) {
+    eventId
+    eventTitle
+    generatedAt
+    tickets {
+      ticketId
+      eventId
+      sectorId
+      sectorName
+      seatId
+      ownerName
+      pricingTier
+      status
+      totpSecret
+      transferVersion
+      checkedInAt
+      checkedInGate
+    }
+  }
+}
+
+query EventCheckinConflicts($eventId: UUID!) {
+  eventCheckinConflicts(eventId: $eventId) {
+    id
+    eventId
+    ticketId
+    firstGate
+    firstScannedAt
+    secondGate
+    secondScannedAt
+    detectedAt
+  }
+}

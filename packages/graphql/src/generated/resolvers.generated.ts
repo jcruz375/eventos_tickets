@@ -40,6 +40,51 @@ export type CancelAndRefundOrderInput = {
   reason?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type CheckinBundleTicket = {
+  __typename?: 'CheckinBundleTicket';
+  checkedInAt?: Maybe<Scalars['DateTime']['output']>;
+  checkedInGate?: Maybe<Scalars['String']['output']>;
+  eventId: Scalars['UUID']['output'];
+  ownerName: Scalars['String']['output'];
+  pricingTier: PricingTier;
+  seatId?: Maybe<Scalars['UUID']['output']>;
+  sectorId: Scalars['UUID']['output'];
+  sectorName: Scalars['String']['output'];
+  status: TicketStatus;
+  ticketId: Scalars['UUID']['output'];
+  totpSecret: Scalars['String']['output'];
+  transferVersion: Scalars['Int']['output'];
+};
+
+export type CheckinConflictAlert = {
+  __typename?: 'CheckinConflictAlert';
+  detectedAt: Scalars['DateTime']['output'];
+  eventId: Scalars['UUID']['output'];
+  firstGate: Scalars['String']['output'];
+  firstScannedAt: Scalars['DateTime']['output'];
+  id: Scalars['UUID']['output'];
+  secondGate: Scalars['String']['output'];
+  secondScannedAt: Scalars['DateTime']['output'];
+  ticketId: Scalars['UUID']['output'];
+};
+
+export enum CheckinFeedbackColor {
+  Green = 'GREEN',
+  Red = 'RED',
+  Yellow = 'YELLOW'
+}
+
+export enum CheckinResult {
+  AlreadyUsed = 'ALREADY_USED',
+  Approved = 'APPROVED',
+  Cancelled = 'CANCELLED',
+  ConflictOffline = 'CONFLICT_OFFLINE',
+  ExpiredQr = 'EXPIRED_QR',
+  InvalidQr = 'INVALID_QR',
+  Transferred = 'TRANSFERRED',
+  WrongSector = 'WRONG_SECTOR'
+}
+
 export type CreateEventInput = {
   coverImageKey?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -94,6 +139,14 @@ export type Event = {
   title: Scalars['String']['output'];
   transferCutoffHours: Scalars['Int']['output'];
   venueName: Scalars['String']['output'];
+};
+
+export type EventCheckinBundle = {
+  __typename?: 'EventCheckinBundle';
+  eventId: Scalars['UUID']['output'];
+  eventTitle: Scalars['String']['output'];
+  generatedAt: Scalars['DateTime']['output'];
+  tickets: Array<CheckinBundleTicket>;
 };
 
 export type EventConnection = {
@@ -207,10 +260,12 @@ export type Mutation = {
   register: AuthPayload;
   reserveTickets: Order;
   startCheckout: Payment;
+  syncOfflineCheckins: SyncOfflineCheckinsPayload;
   transferTicket: Ticket;
   updateEvent: Event;
   updateSector: Sector;
   updateTicketBatch: TicketBatch;
+  validateTicketOnline: ValidateTicketOnlinePayload;
 };
 
 
@@ -301,6 +356,13 @@ export type MutationStartCheckoutArgs = {
 };
 
 
+export type MutationSyncOfflineCheckinsArgs = {
+  eventId: Scalars['UUID']['input'];
+  scans: Array<OfflineCheckinScanInput>;
+  sinceCursor?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+
 export type MutationTransferTicketArgs = {
   input: TransferTicketInput;
 };
@@ -321,6 +383,23 @@ export type MutationUpdateSectorArgs = {
 export type MutationUpdateTicketBatchArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateTicketBatchInput;
+};
+
+
+export type MutationValidateTicketOnlineArgs = {
+  clientScanId?: InputMaybe<Scalars['String']['input']>;
+  eventId: Scalars['UUID']['input'];
+  gateName: Scalars['String']['input'];
+  gateSectorId: Scalars['UUID']['input'];
+  qrPayload: Scalars['String']['input'];
+};
+
+export type OfflineCheckinScanInput = {
+  clientScanId: Scalars['String']['input'];
+  gateName: Scalars['String']['input'];
+  gateSectorId: Scalars['UUID']['input'];
+  scannedAt: Scalars['DateTime']['input'];
+  ticketId: Scalars['UUID']['input'];
 };
 
 export type Order = {
@@ -432,8 +511,10 @@ export enum PricingTier {
 
 export type Query = {
   __typename?: 'Query';
+  downloadEventCheckinBundle: EventCheckinBundle;
   event?: Maybe<Event>;
   eventById?: Maybe<Event>;
+  eventCheckinConflicts: Array<CheckinConflictAlert>;
   eventOrders: Array<OrganizerOrder>;
   events: EventConnection;
   health: HealthStatus;
@@ -449,6 +530,11 @@ export type Query = {
 };
 
 
+export type QueryDownloadEventCheckinBundleArgs = {
+  eventId: Scalars['UUID']['input'];
+};
+
+
 export type QueryEventArgs = {
   slug: Scalars['String']['input'];
 };
@@ -456,6 +542,11 @@ export type QueryEventArgs = {
 
 export type QueryEventByIdArgs = {
   id: Scalars['UUID']['input'];
+};
+
+
+export type QueryEventCheckinConflictsArgs = {
+  eventId: Scalars['UUID']['input'];
 };
 
 
@@ -636,9 +727,15 @@ export type StartCheckoutInput = {
 export type Subscription = {
   __typename?: 'Subscription';
   _empty?: Maybe<Scalars['Boolean']['output']>;
+  checkinConflictAlert: CheckinConflictAlert;
   organizerLiveMetrics: OrganizerLiveMetrics;
   queueStatus: QueueStatus;
   seatAvailabilityUpdated: SeatAvailabilityBatch;
+};
+
+
+export type SubscriptionCheckinConflictAlertArgs = {
+  eventId: Scalars['UUID']['input'];
 };
 
 
@@ -684,6 +781,23 @@ export enum SvgShapeKind {
   Polygon = 'POLYGON',
   Rect = 'RECT'
 }
+
+export type SyncOfflineCheckinResult = {
+  __typename?: 'SyncOfflineCheckinResult';
+  clientScanId: Scalars['String']['output'];
+  result: CheckinResult;
+  ticketId: Scalars['UUID']['output'];
+  wasDuplicate: Scalars['Boolean']['output'];
+};
+
+export type SyncOfflineCheckinsPayload = {
+  __typename?: 'SyncOfflineCheckinsPayload';
+  conflicts: Array<CheckinConflictAlert>;
+  deltaTickets: Array<CheckinBundleTicket>;
+  nextCursor: Scalars['DateTime']['output'];
+  results: Array<SyncOfflineCheckinResult>;
+  syncedCount: Scalars['Int']['output'];
+};
 
 export type Ticket = {
   __typename?: 'Ticket';
@@ -781,6 +895,19 @@ export enum UserRole {
   Staff = 'STAFF'
 }
 
+export type ValidateTicketOnlinePayload = {
+  __typename?: 'ValidateTicketOnlinePayload';
+  checkedInAt?: Maybe<Scalars['DateTime']['output']>;
+  checkedInGate?: Maybe<Scalars['String']['output']>;
+  color: CheckinFeedbackColor;
+  message: Scalars['String']['output'];
+  ownerName?: Maybe<Scalars['String']['output']>;
+  pricingTier?: Maybe<PricingTier>;
+  result: CheckinResult;
+  sectorName?: Maybe<Scalars['String']['output']>;
+  ticketId?: Maybe<Scalars['UUID']['output']>;
+};
+
 
 
 export type ResolverTypeWrapper<T> = Promise<T> | T;
@@ -856,11 +983,16 @@ export type ResolversTypes = {
   AuthUser: ResolverTypeWrapper<AuthUser>;
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   CancelAndRefundOrderInput: CancelAndRefundOrderInput;
+  CheckinBundleTicket: ResolverTypeWrapper<CheckinBundleTicket>;
+  CheckinConflictAlert: ResolverTypeWrapper<CheckinConflictAlert>;
+  CheckinFeedbackColor: CheckinFeedbackColor;
+  CheckinResult: CheckinResult;
   CreateEventInput: CreateEventInput;
   CreateSectorInput: CreateSectorInput;
   CreateTicketBatchInput: CreateTicketBatchInput;
   DateTime: ResolverTypeWrapper<Scalars['DateTime']['output']>;
   Event: ResolverTypeWrapper<Event>;
+  EventCheckinBundle: ResolverTypeWrapper<EventCheckinBundle>;
   EventConnection: ResolverTypeWrapper<EventConnection>;
   EventStatus: EventStatus;
   EventsFilterInput: EventsFilterInput;
@@ -877,6 +1009,7 @@ export type ResolversTypes = {
   MapRect: ResolverTypeWrapper<MapRect>;
   MapRectInput: MapRectInput;
   Mutation: ResolverTypeWrapper<{}>;
+  OfflineCheckinScanInput: OfflineCheckinScanInput;
   Order: ResolverTypeWrapper<Order>;
   OrderItem: ResolverTypeWrapper<OrderItem>;
   OrderItemStatus: OrderItemStatus;
@@ -909,6 +1042,8 @@ export type ResolversTypes = {
   SvgShape: ResolverTypeWrapper<SvgShape>;
   SvgShapeInput: SvgShapeInput;
   SvgShapeKind: SvgShapeKind;
+  SyncOfflineCheckinResult: ResolverTypeWrapper<SyncOfflineCheckinResult>;
+  SyncOfflineCheckinsPayload: ResolverTypeWrapper<SyncOfflineCheckinsPayload>;
   Ticket: ResolverTypeWrapper<Ticket>;
   TicketBatch: ResolverTypeWrapper<TicketBatch>;
   TicketBatchStatus: TicketBatchStatus;
@@ -919,6 +1054,7 @@ export type ResolversTypes = {
   UpdateSectorInput: UpdateSectorInput;
   UpdateTicketBatchInput: UpdateTicketBatchInput;
   UserRole: UserRole;
+  ValidateTicketOnlinePayload: ResolverTypeWrapper<ValidateTicketOnlinePayload>;
 };
 
 /** Mapping between all available schema types and the resolvers parents */
@@ -927,11 +1063,14 @@ export type ResolversParentTypes = {
   AuthUser: AuthUser;
   Boolean: Scalars['Boolean']['output'];
   CancelAndRefundOrderInput: CancelAndRefundOrderInput;
+  CheckinBundleTicket: CheckinBundleTicket;
+  CheckinConflictAlert: CheckinConflictAlert;
   CreateEventInput: CreateEventInput;
   CreateSectorInput: CreateSectorInput;
   CreateTicketBatchInput: CreateTicketBatchInput;
   DateTime: Scalars['DateTime']['output'];
   Event: Event;
+  EventCheckinBundle: EventCheckinBundle;
   EventConnection: EventConnection;
   EventsFilterInput: EventsFilterInput;
   Float: Scalars['Float']['output'];
@@ -946,6 +1085,7 @@ export type ResolversParentTypes = {
   MapRect: MapRect;
   MapRectInput: MapRectInput;
   Mutation: {};
+  OfflineCheckinScanInput: OfflineCheckinScanInput;
   Order: Order;
   OrderItem: OrderItem;
   OrganizerLiveMetrics: OrganizerLiveMetrics;
@@ -968,6 +1108,8 @@ export type ResolversParentTypes = {
   Subscription: {};
   SvgShape: SvgShape;
   SvgShapeInput: SvgShapeInput;
+  SyncOfflineCheckinResult: SyncOfflineCheckinResult;
+  SyncOfflineCheckinsPayload: SyncOfflineCheckinsPayload;
   Ticket: Ticket;
   TicketBatch: TicketBatch;
   TransferTicketInput: TransferTicketInput;
@@ -975,6 +1117,7 @@ export type ResolversParentTypes = {
   UpdateEventInput: UpdateEventInput;
   UpdateSectorInput: UpdateSectorInput;
   UpdateTicketBatchInput: UpdateTicketBatchInput;
+  ValidateTicketOnlinePayload: ValidateTicketOnlinePayload;
 };
 
 export type AuthPayloadResolvers<ContextType = any, ParentType extends ResolversParentTypes['AuthPayload'] = ResolversParentTypes['AuthPayload']> = {
@@ -991,6 +1134,34 @@ export type AuthUserResolvers<ContextType = any, ParentType extends ResolversPar
   id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   role?: Resolver<ResolversTypes['UserRole'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type CheckinBundleTicketResolvers<ContextType = any, ParentType extends ResolversParentTypes['CheckinBundleTicket'] = ResolversParentTypes['CheckinBundleTicket']> = {
+  checkedInAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  checkedInGate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  ownerName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  pricingTier?: Resolver<ResolversTypes['PricingTier'], ParentType, ContextType>;
+  seatId?: Resolver<Maybe<ResolversTypes['UUID']>, ParentType, ContextType>;
+  sectorId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  sectorName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['TicketStatus'], ParentType, ContextType>;
+  ticketId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  totpSecret?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  transferVersion?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type CheckinConflictAlertResolvers<ContextType = any, ParentType extends ResolversParentTypes['CheckinConflictAlert'] = ResolversParentTypes['CheckinConflictAlert']> = {
+  detectedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  firstGate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  firstScannedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  secondGate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  secondScannedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  ticketId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
@@ -1017,6 +1188,14 @@ export type EventResolvers<ContextType = any, ParentType extends ResolversParent
   title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   transferCutoffHours?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   venueName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type EventCheckinBundleResolvers<ContextType = any, ParentType extends ResolversParentTypes['EventCheckinBundle'] = ResolversParentTypes['EventCheckinBundle']> = {
+  eventId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  eventTitle?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  generatedAt?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  tickets?: Resolver<Array<ResolversTypes['CheckinBundleTicket']>, ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
@@ -1080,10 +1259,12 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
   register?: Resolver<ResolversTypes['AuthPayload'], ParentType, ContextType, RequireFields<MutationRegisterArgs, 'input'>>;
   reserveTickets?: Resolver<ResolversTypes['Order'], ParentType, ContextType, RequireFields<MutationReserveTicketsArgs, 'input'>>;
   startCheckout?: Resolver<ResolversTypes['Payment'], ParentType, ContextType, RequireFields<MutationStartCheckoutArgs, 'input'>>;
+  syncOfflineCheckins?: Resolver<ResolversTypes['SyncOfflineCheckinsPayload'], ParentType, ContextType, RequireFields<MutationSyncOfflineCheckinsArgs, 'eventId' | 'scans'>>;
   transferTicket?: Resolver<ResolversTypes['Ticket'], ParentType, ContextType, RequireFields<MutationTransferTicketArgs, 'input'>>;
   updateEvent?: Resolver<ResolversTypes['Event'], ParentType, ContextType, RequireFields<MutationUpdateEventArgs, 'id' | 'input'>>;
   updateSector?: Resolver<ResolversTypes['Sector'], ParentType, ContextType, RequireFields<MutationUpdateSectorArgs, 'id' | 'input'>>;
   updateTicketBatch?: Resolver<ResolversTypes['TicketBatch'], ParentType, ContextType, RequireFields<MutationUpdateTicketBatchArgs, 'id' | 'input'>>;
+  validateTicketOnline?: Resolver<ResolversTypes['ValidateTicketOnlinePayload'], ParentType, ContextType, RequireFields<MutationValidateTicketOnlineArgs, 'eventId' | 'gateName' | 'gateSectorId' | 'qrPayload'>>;
 };
 
 export type OrderResolvers<ContextType = any, ParentType extends ResolversParentTypes['Order'] = ResolversParentTypes['Order']> = {
@@ -1162,8 +1343,10 @@ export type PaymentResolvers<ContextType = any, ParentType extends ResolversPare
 };
 
 export type QueryResolvers<ContextType = any, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = {
+  downloadEventCheckinBundle?: Resolver<ResolversTypes['EventCheckinBundle'], ParentType, ContextType, RequireFields<QueryDownloadEventCheckinBundleArgs, 'eventId'>>;
   event?: Resolver<Maybe<ResolversTypes['Event']>, ParentType, ContextType, RequireFields<QueryEventArgs, 'slug'>>;
   eventById?: Resolver<Maybe<ResolversTypes['Event']>, ParentType, ContextType, RequireFields<QueryEventByIdArgs, 'id'>>;
+  eventCheckinConflicts?: Resolver<Array<ResolversTypes['CheckinConflictAlert']>, ParentType, ContextType, RequireFields<QueryEventCheckinConflictsArgs, 'eventId'>>;
   eventOrders?: Resolver<Array<ResolversTypes['OrganizerOrder']>, ParentType, ContextType, RequireFields<QueryEventOrdersArgs, 'eventId'>>;
   events?: Resolver<ResolversTypes['EventConnection'], ParentType, ContextType, Partial<QueryEventsArgs>>;
   health?: Resolver<ResolversTypes['HealthStatus'], ParentType, ContextType>;
@@ -1255,6 +1438,7 @@ export type SectorAvailabilitySummaryResolvers<ContextType = any, ParentType ext
 
 export type SubscriptionResolvers<ContextType = any, ParentType extends ResolversParentTypes['Subscription'] = ResolversParentTypes['Subscription']> = {
   _empty?: SubscriptionResolver<Maybe<ResolversTypes['Boolean']>, "_empty", ParentType, ContextType>;
+  checkinConflictAlert?: SubscriptionResolver<ResolversTypes['CheckinConflictAlert'], "checkinConflictAlert", ParentType, ContextType, RequireFields<SubscriptionCheckinConflictAlertArgs, 'eventId'>>;
   organizerLiveMetrics?: SubscriptionResolver<ResolversTypes['OrganizerLiveMetrics'], "organizerLiveMetrics", ParentType, ContextType, RequireFields<SubscriptionOrganizerLiveMetricsArgs, 'eventId'>>;
   queueStatus?: SubscriptionResolver<ResolversTypes['QueueStatus'], "queueStatus", ParentType, ContextType, RequireFields<SubscriptionQueueStatusArgs, 'eventId'>>;
   seatAvailabilityUpdated?: SubscriptionResolver<ResolversTypes['SeatAvailabilityBatch'], "seatAvailabilityUpdated", ParentType, ContextType, RequireFields<SubscriptionSeatAvailabilityUpdatedArgs, 'eventId' | 'sectorId'>>;
@@ -1269,6 +1453,23 @@ export type SvgShapeResolvers<ContextType = any, ParentType extends ResolversPar
   width?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
   x?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
   y?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type SyncOfflineCheckinResultResolvers<ContextType = any, ParentType extends ResolversParentTypes['SyncOfflineCheckinResult'] = ResolversParentTypes['SyncOfflineCheckinResult']> = {
+  clientScanId?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  result?: Resolver<ResolversTypes['CheckinResult'], ParentType, ContextType>;
+  ticketId?: Resolver<ResolversTypes['UUID'], ParentType, ContextType>;
+  wasDuplicate?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type SyncOfflineCheckinsPayloadResolvers<ContextType = any, ParentType extends ResolversParentTypes['SyncOfflineCheckinsPayload'] = ResolversParentTypes['SyncOfflineCheckinsPayload']> = {
+  conflicts?: Resolver<Array<ResolversTypes['CheckinConflictAlert']>, ParentType, ContextType>;
+  deltaTickets?: Resolver<Array<ResolversTypes['CheckinBundleTicket']>, ParentType, ContextType>;
+  nextCursor?: Resolver<ResolversTypes['DateTime'], ParentType, ContextType>;
+  results?: Resolver<Array<ResolversTypes['SyncOfflineCheckinResult']>, ParentType, ContextType>;
+  syncedCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
@@ -1315,11 +1516,27 @@ export interface UuidScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
   name: 'UUID';
 }
 
+export type ValidateTicketOnlinePayloadResolvers<ContextType = any, ParentType extends ResolversParentTypes['ValidateTicketOnlinePayload'] = ResolversParentTypes['ValidateTicketOnlinePayload']> = {
+  checkedInAt?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
+  checkedInGate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  color?: Resolver<ResolversTypes['CheckinFeedbackColor'], ParentType, ContextType>;
+  message?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  ownerName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  pricingTier?: Resolver<Maybe<ResolversTypes['PricingTier']>, ParentType, ContextType>;
+  result?: Resolver<ResolversTypes['CheckinResult'], ParentType, ContextType>;
+  sectorName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  ticketId?: Resolver<Maybe<ResolversTypes['UUID']>, ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
 export type Resolvers<ContextType = any> = {
   AuthPayload?: AuthPayloadResolvers<ContextType>;
   AuthUser?: AuthUserResolvers<ContextType>;
+  CheckinBundleTicket?: CheckinBundleTicketResolvers<ContextType>;
+  CheckinConflictAlert?: CheckinConflictAlertResolvers<ContextType>;
   DateTime?: GraphQLScalarType;
   Event?: EventResolvers<ContextType>;
+  EventCheckinBundle?: EventCheckinBundleResolvers<ContextType>;
   EventConnection?: EventConnectionResolvers<ContextType>;
   GridConfig?: GridConfigResolvers<ContextType>;
   HealthStatus?: HealthStatusResolvers<ContextType>;
@@ -1341,8 +1558,11 @@ export type Resolvers<ContextType = any> = {
   SectorAvailabilitySummary?: SectorAvailabilitySummaryResolvers<ContextType>;
   Subscription?: SubscriptionResolvers<ContextType>;
   SvgShape?: SvgShapeResolvers<ContextType>;
+  SyncOfflineCheckinResult?: SyncOfflineCheckinResultResolvers<ContextType>;
+  SyncOfflineCheckinsPayload?: SyncOfflineCheckinsPayloadResolvers<ContextType>;
   Ticket?: TicketResolvers<ContextType>;
   TicketBatch?: TicketBatchResolvers<ContextType>;
   UUID?: GraphQLScalarType;
+  ValidateTicketOnlinePayload?: ValidateTicketOnlinePayloadResolvers<ContextType>;
 };
 

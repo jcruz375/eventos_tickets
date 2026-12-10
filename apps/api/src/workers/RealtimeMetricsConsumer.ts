@@ -58,6 +58,9 @@ export class RealtimeMetricsConsumer {
       case ROUTING_KEYS.ORDER_REFUNDED:
         await this.metricsStore.recordAbandonment(eventId, 1);
         break;
+      case ROUTING_KEYS.CHECKIN_CONFLICT:
+        await this.pubSub.publish(`checkin:conflict:${eventId}`, payload);
+        return;
       default:
         this.logger.warn(
           { routingKey, eventId },

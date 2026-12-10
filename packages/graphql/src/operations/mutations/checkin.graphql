@@ -1,0 +1,66 @@
+mutation ValidateTicketOnline(
+  $eventId: UUID!
+  $gateSectorId: UUID!
+  $gateName: String!
+  $qrPayload: String!
+  $clientScanId: String
+) {
+  validateTicketOnline(
+    eventId: $eventId
+    gateSectorId: $gateSectorId
+    gateName: $gateName
+    qrPayload: $qrPayload
+    clientScanId: $clientScanId
+  ) {
+    result
+    color
+    message
+    ticketId
+    ownerName
+    sectorName
+    pricingTier
+    checkedInAt
+    checkedInGate
+  }
+}
+
+mutation SyncOfflineCheckins(
+  $eventId: UUID!
+  $sinceCursor: DateTime
+  $scans: [OfflineCheckinScanInput!]!
+) {
+  syncOfflineCheckins(eventId: $eventId, sinceCursor: $sinceCursor, scans: $scans) {
+    syncedCount
+    nextCursor
+    results {
+      clientScanId
+      ticketId
+      result
+      wasDuplicate
+    }
+    conflicts {
+      id
+      eventId
+      ticketId
+      firstGate
+      firstScannedAt
+      secondGate
+      secondScannedAt
+      detectedAt
+    }
+    deltaTickets {
+      ticketId
+      eventId
+      sectorId
+      sectorName
+      seatId
+      ownerName
+      pricingTier
+      status
+      totpSecret
+      transferVersion
+      checkedInAt
+      checkedInGate
+    }
+  }
+}

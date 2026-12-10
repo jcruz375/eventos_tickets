@@ -2,6 +2,7 @@ import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import { createYoga } from 'graphql-yoga';
 import { createCatalogModule, type ICatalogModule } from '@/modules/catalog/index.js';
+import { createCheckinModule, type ICheckinModule } from '@/modules/checkin/index.js';
 import { createIdentityModule, type IIdentityModule } from '@/modules/identity/index.js';
 import { createPaymentsModule, type IPaymentsModule } from '@/modules/payments/index.js';
 import { createTicketingModule, type ITicketingModule } from '@/modules/ticketing/index.js';
@@ -29,6 +30,7 @@ export interface ICreateAppOptions {
   ticketingModule?: ITicketingModule;
   paymentsModule?: IPaymentsModule;
   waitingRoomModule?: IWaitingRoomModule;
+  checkinModule?: ICheckinModule;
   disableIntrospection?: boolean;
   maxQueryDepth?: number;
   maxQueryAliases?: number;
@@ -51,6 +53,13 @@ export function createApp(options: ICreateAppOptions = {}): Express {
     options.paymentsModule ??
     createPaymentsModule({
       ticketingPort: ticketingModule.facade,
+    });
+  const checkinModule =
+    options.checkinModule ??
+    createCheckinModule({
+      catalogPort: catalogModule.facade,
+      ticketingPort: ticketingModule.facade,
+      pubSub: waitingRoomModule.pubSub,
     });
   const cookieJar: TCookieJar = new WeakMap();
 
@@ -90,6 +99,7 @@ export function createApp(options: ICreateAppOptions = {}): Express {
         ticketingModule.resolvers,
         paymentsModule.resolvers,
         waitingRoomModule.resolvers,
+        checkinModule.resolvers,
       ],
     }),
     graphqlEndpoint: '/graphql',
