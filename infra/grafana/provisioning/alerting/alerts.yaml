@@ -4,7 +4,7 @@ groups:
   - orgId: 1
     name: eventos-critical-alerts
     folder: Eventos
-    interval: 15s
+    interval: 10s
     rules:
       - uid: alert-payment-failure-rate
         title: High Payment Failure Rate (>5% in 2m)
