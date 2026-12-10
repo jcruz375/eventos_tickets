@@ -65,4 +65,26 @@
       cursor: not-allowed;
     }
   }
+
+  &__conflicts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid var(--color-danger-border, rgb(220 38 38));
+    border-radius: 0.5rem;
+    background-color: var(--color-danger-surface, rgb(254 242 242));
+  }
+
+  &__conflicts-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-danger-text, rgb(185 28 28));
+  }
+
+  &__conflict-item {
+    font-size: 0.8125rem;
+    color: var(--color-text-primary, rgb(15 23 42));
+  }
 }
