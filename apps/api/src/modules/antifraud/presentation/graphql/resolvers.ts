@@ -3,7 +3,6 @@ import type { FraudSignalStatus } from '@/modules/antifraud/domain/entities/Frau
 import type { ListFraudSignalsUseCase } from '@/modules/antifraud/application/use-cases/ListFraudSignalsUseCase.js';
 import type { ReviewFraudSignalUseCase } from '@/modules/antifraud/application/use-cases/ReviewFraudSignalUseCase.js';
 import type { IGraphQLContext } from '@/shared/presentation/graphql/context.js';
-import { requireRole } from '@/shared/presentation/graphql/authGuards.js';
 
 export interface IAntifraudResolverDeps {
   listFraudSignals: ListFraudSignalsUseCase;
@@ -20,7 +19,9 @@ export function createAntifraudResolvers(
         args: { eventId: string; status?: FraudSignalStatus },
         context,
       ) => {
-        requireRole(context, ['ORGANIZER', 'ADMIN']);
+        if (!context.currentUser || !['ORGANIZER', 'ADMIN'].includes(context.currentUser.role)) {
+          throw new Error('Forbidden');
+        }
         const signals = await deps.listFraudSignals.execute(args.eventId, args.status);
         return signals.map((s) => ({
           id: s.props.id,
@@ -42,10 +43,13 @@ export function createAntifraudResolvers(
         args: { signalId: string; decision: 'DISMISSED' | 'CANCELLED' },
         context,
       ) => {
-        const user = requireRole(context, ['ORGANIZER', 'ADMIN']);
+        if (!context.currentUser || !['ORGANIZER', 'ADMIN'].includes(context.currentUser.role)) {
+          throw new Error('Forbidden');
+        }
+        const user = context.currentUser;
         await deps.reviewFraudSignal.execute({
           signalId: args.signalId,
-          reviewerId: user.sub,
+          reviewerId: user.userId,
           decision: args.decision,
         });
         return true;
