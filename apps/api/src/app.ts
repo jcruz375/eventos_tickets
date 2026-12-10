@@ -9,6 +9,7 @@ import { createPaymentsModule, type IPaymentsModule } from '@/modules/payments/i
 import { createTicketingModule, type ITicketingModule } from '@/modules/ticketing/index.js';
 import { createWaitingRoomModule, type IWaitingRoomModule } from '@/modules/waiting-room/index.js';
 import { env } from '@/shared/config/env.js';
+import { createChaosRouter } from '@/shared/infrastructure/chaos/chaosRouter.js';
 import { metricsRegistry } from '@/shared/infrastructure/metrics/prometheusMetrics.js';
 import {
   createGraphQLContext,
@@ -106,6 +107,9 @@ export function createApp(options: ICreateAppOptions = {}): Express {
 
   app.use('/uploads', catalogModule.uploadsRouter);
   app.use('/webhooks', paymentsModule.webhooksRouter);
+  if (env.NODE_ENV !== 'production') {
+    app.use('/chaos', createChaosRouter());
+  }
 
   const disableIntrospection = options.disableIntrospection ?? env.NODE_ENV === 'production';
 
