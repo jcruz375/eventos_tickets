@@ -186,7 +186,9 @@ export class SyncOfflineCheckinsUseCase {
     );
     const sectorIds = [...new Set(deltaRecords.map((ticket) => ticket.sectorId))];
     const sectors = sectorIds.length > 0 ? await this.catalogPort.findSectorsByIds(sectorIds) : [];
-    const sectorNameById = new Map<string, string>(sectors.map((sector) => [sector.id, sector.name]));
+    const sectorNameById = new Map<string, string>(
+      sectors.map((sector) => [sector.id, sector.name]),
+    );
 
     const deltaTickets: ICheckinBundleTicketDto[] = deltaRecords.map((ticket) => ({
       ticketId: ticket.id,

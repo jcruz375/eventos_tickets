@@ -10,7 +10,10 @@ import { SyncOfflineCheckinsUseCase } from '@/modules/checkin/application/use-ca
 import type { CheckinLog } from '@/modules/checkin/domain/entities/CheckinLog.js';
 import type { ICheckinLogRepository } from '@/modules/checkin/domain/repositories/ICheckinLogRepository.js';
 import type { IClock } from '@/shared/application/IClock.js';
-import type { IOutboxEventRecord, IOutboxRepository } from '@/shared/application/IOutboxRepository.js';
+import type {
+  IOutboxEventRecord,
+  IOutboxRepository,
+} from '@/shared/application/IOutboxRepository.js';
 import type { IUnitOfWork } from '@/shared/application/IUnitOfWork.js';
 
 const EVENT_ID = '11111111-1111-4111-8111-111111111111';

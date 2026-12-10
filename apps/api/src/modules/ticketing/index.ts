@@ -66,10 +66,7 @@ export interface ITicketingCheckinRecord {
 
 export interface ITicketingFacade extends IPaymentsTicketingPort {
   listEventTicketsForCheckin(eventId: string): Promise<ITicketingCheckinRecord[]>;
-  listEventTicketDeltasForCheckin(
-    eventId: string,
-    since: Date,
-  ): Promise<ITicketingCheckinRecord[]>;
+  listEventTicketDeltasForCheckin(eventId: string, since: Date): Promise<ITicketingCheckinRecord[]>;
   findTicketForCheckinUpdate(
     ticketId: string,
     tx: ITransactionContext,

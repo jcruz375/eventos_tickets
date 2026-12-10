@@ -38,7 +38,9 @@ export class DownloadEventCheckinBundleUseCase {
 
     const sectorIds = [...new Set(validTickets.map((ticket) => ticket.sectorId))];
     const sectors = sectorIds.length > 0 ? await this.catalogPort.findSectorsByIds(sectorIds) : [];
-    const sectorNameById = new Map<string, string>(sectors.map((sector) => [sector.id, sector.name]));
+    const sectorNameById = new Map<string, string>(
+      sectors.map((sector) => [sector.id, sector.name]),
+    );
 
     const tickets: ICheckinBundleTicketDto[] = validTickets.map((ticket) => ({
       ticketId: ticket.id,
