@@ -46,7 +46,44 @@ import { DrizzleEventCpfQuotaRepository } from './infrastructure/persistence/Dri
 import { DrizzleOrderRepository } from './infrastructure/persistence/DrizzleOrderRepository.js';
 import { DrizzleTicketRepository } from './infrastructure/persistence/DrizzleTicketRepository.js';
 
-export type ITicketingFacade = IPaymentsTicketingPort;
+import type { TPricingTier, TTicketStatus } from '@/modules/ticketing/domain/constants.js';
+import type { Ticket } from '@/modules/ticketing/domain/entities/Ticket.js';
+import type { ITransactionContext } from '@/shared/application/IUnitOfWork.js';
+
+export interface ITicketingCheckinRecord {
+  id: string;
+  eventId: string;
+  sectorId: string;
+  seatId: string | null;
+  ownerName: string;
+  pricingTier: TPricingTier;
+  status: TTicketStatus;
+  totpSecret: string;
+  transferVersion: number;
+  checkedInAt: Date | null;
+  checkedInGate: string | null;
+}
+
+export interface ITicketingFacade extends IPaymentsTicketingPort {
+  listEventTicketsForCheckin(eventId: string): Promise<ITicketingCheckinRecord[]>;
+  listEventTicketDeltasForCheckin(
+    eventId: string,
+    since: Date,
+  ): Promise<ITicketingCheckinRecord[]>;
+  findTicketForCheckinUpdate(
+    ticketId: string,
+    tx: ITransactionContext,
+  ): Promise<ITicketingCheckinRecord | null>;
+  applyTicketCheckinState(
+    input: {
+      ticketId: string;
+      status: TTicketStatus;
+      checkedInAt: Date | null;
+      checkedInGate: string | null;
+    },
+    tx: ITransactionContext,
+  ): Promise<void>;
+}
 
 export interface ITicketingModule {
   facade: ITicketingFacade;
@@ -212,6 +249,73 @@ export function createTicketingModuleWithDeps(deps: ITicketingModuleDeps): ITick
     },
     executePaidOrderRefund: async (params, tx) =>
       refundPaidOrderInventory.executeInTransaction(params, tx),
+    listEventTicketsForCheckin: async (eventId: string) => {
+      const tickets = await deps.ticketRepository.findByEventId(eventId);
+      return tickets.map((ticket: Ticket) => ({
+        id: ticket.id,
+        eventId: ticket.eventId,
+        sectorId: ticket.sectorId,
+        seatId: ticket.seatId,
+        ownerName: ticket.ownerName,
+        pricingTier: ticket.pricingTier,
+        status: ticket.status,
+        totpSecret: deps.totpSecretProtector.decrypt(ticket.totpSecretEncrypted),
+        transferVersion: ticket.transferVersion,
+        checkedInAt: ticket.checkedInAt,
+        checkedInGate: ticket.checkedInGate,
+      }));
+    },
+    listEventTicketDeltasForCheckin: async (eventId: string, since: Date) => {
+      const tickets = await deps.ticketRepository.findByEventIdUpdatedSince(eventId, since);
+      return tickets.map((ticket: Ticket) => ({
+        id: ticket.id,
+        eventId: ticket.eventId,
+        sectorId: ticket.sectorId,
+        seatId: ticket.seatId,
+        ownerName: ticket.ownerName,
+        pricingTier: ticket.pricingTier,
+        status: ticket.status,
+        totpSecret: deps.totpSecretProtector.decrypt(ticket.totpSecretEncrypted),
+        transferVersion: ticket.transferVersion,
+        checkedInAt: ticket.checkedInAt,
+        checkedInGate: ticket.checkedInGate,
+      }));
+    },
+    findTicketForCheckinUpdate: async (ticketId: string, tx: ITransactionContext) => {
+      const ticket = await deps.ticketRepository.findByIdForUpdate(ticketId, tx);
+      if (!ticket) {
+        return null;
+      }
+      return {
+        id: ticket.id,
+        eventId: ticket.eventId,
+        sectorId: ticket.sectorId,
+        seatId: ticket.seatId,
+        ownerName: ticket.ownerName,
+        pricingTier: ticket.pricingTier,
+        status: ticket.status,
+        totpSecret: deps.totpSecretProtector.decrypt(ticket.totpSecretEncrypted),
+        transferVersion: ticket.transferVersion,
+        checkedInAt: ticket.checkedInAt,
+        checkedInGate: ticket.checkedInGate,
+      };
+    },
+    applyTicketCheckinState: async (input, tx) => {
+      const ticket = await deps.ticketRepository.findByIdForUpdate(input.ticketId, tx);
+      if (!ticket) {
+        return;
+      }
+      if (input.status === 'CHECKED_IN' && input.checkedInGate && input.checkedInAt) {
+        ticket.checkIn(input.checkedInGate, input.checkedInAt);
+      } else if (input.status === 'CONFLICT_FLAGGED') {
+        ticket.flagOfflineConflict(
+          input.checkedInGate && input.checkedInAt
+            ? { gateName: input.checkedInGate, scannedAt: input.checkedInAt }
+            : undefined,
+        );
+      }
+      await deps.ticketRepository.updateMany([ticket], tx);
+    },
   };
 
   const resolvers = createTicketingResolvers({

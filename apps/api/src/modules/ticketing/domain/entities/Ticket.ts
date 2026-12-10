@@ -144,4 +144,21 @@ export class Ticket extends Entity<ITicketProps> {
     this.props.totpSecretEncrypted = input.newTotpSecretEncrypted;
     this.props.transferVersion += 1;
   }
+
+  public checkIn(gateName: string, scannedAt: Date): void {
+    if (this.props.status !== 'ACTIVE') {
+      throw new TicketCannotBeCancelledError(this.id, this.props.status);
+    }
+    this.props.status = 'CHECKED_IN';
+    this.props.checkedInAt = scannedAt;
+    this.props.checkedInGate = gateName;
+  }
+
+  public flagOfflineConflict(earlierScan?: { gateName: string; scannedAt: Date }): void {
+    this.props.status = 'CONFLICT_FLAGGED';
+    if (earlierScan) {
+      this.props.checkedInAt = earlierScan.scannedAt;
+      this.props.checkedInGate = earlierScan.gateName;
+    }
+  }
 }
